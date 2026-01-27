@@ -1,0 +1,372 @@
+{% extends "base.html" %}
+
+{% block title %}我的账户 - LovePPT{% endblock %}
+
+{% block content %}
+<div class="min-h-screen py-12" x-data="accountPage()" x-init="init()">
+    <div class="max-w-4xl mx-auto px-4">
+        <!-- Header -->
+        <div class="mb-8">
+            <h1 class="text-3xl font-display font-bold text-white mb-2">我的账户</h1>
+            <p class="text-muted-300">管理您的账户信息和使用记录</p>
+        </div>
+
+        <!-- Stats Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+            <!-- Balance -->
+            <div class="glass-card rounded-xl p-6">
+                <div class="flex items-center gap-4">
+                    <div class="w-12 h-12 rounded-xl bg-neon-cyan/20 flex items-center justify-center">
+                        <svg class="w-6 h-6 text-neon-cyan" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <p class="text-sm text-muted-400">可用额度</p>
+                        <p class="text-2xl font-bold text-white"><span x-text="user?.balance || 0"></span> 张</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Free Slides -->
+            <div class="glass-card rounded-xl p-6">
+                <div class="flex items-center gap-4">
+                    <div class="w-12 h-12 rounded-xl bg-neon-green/20 flex items-center justify-center">
+                        <svg class="w-6 h-6 text-neon-green" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v13m0-13V6a2 2 0 112 2h-2zm0 0V5.5A2.5 2.5 0 109.5 8H12zm-7 4h14M5 12a2 2 0 110-4h14a2 2 0 110 4M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <p class="text-sm text-muted-400">免费额度</p>
+                        <p class="text-2xl font-bold text-white"><span x-text="user?.free_slides || 0"></span> 张</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Used -->
+            <div class="glass-card rounded-xl p-6">
+                <div class="flex items-center gap-4">
+                    <div class="w-12 h-12 rounded-xl bg-neon-violet/20 flex items-center justify-center">
+                        <svg class="w-6 h-6 text-neon-violet" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <p class="text-sm text-muted-400">已使用</p>
+                        <p class="text-2xl font-bold text-white"><span x-text="user?.total_used || 0"></span> 张</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <!-- Left Column: Profile -->
+            <div class="lg:col-span-2 space-y-6">
+                <!-- Profile Card -->
+                <div class="glass-card rounded-2xl p-6">
+                    <h2 class="text-lg font-display font-semibold text-white mb-6 flex items-center gap-2">
+                        <svg class="w-5 h-5 text-neon-cyan" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
+                        </svg>
+                        个人信息
+                    </h2>
+
+                    <form @submit.prevent="updateProfile()" class="space-y-4">
+                        <!-- Avatar -->
+                        <div class="flex items-center gap-4 mb-6">
+                            <div class="w-16 h-16 rounded-full bg-gradient-to-br from-neon-cyan to-neon-violet flex items-center justify-center text-2xl font-bold text-white"
+                                x-text="(user?.name || user?.email || 'U')[0].toUpperCase()">
+                            </div>
+                            <div>
+                                <p class="text-white font-medium" x-text="user?.name || '未设置昵称'"></p>
+                                <p class="text-sm text-muted-400" x-text="user?.email"></p>
+                            </div>
+                        </div>
+
+                        <!-- Name -->
+                        <div>
+                            <label class="block text-sm font-medium text-muted-200 mb-2">昵称</label>
+                            <input
+                                type="text"
+                                x-model="editName"
+                                placeholder="您的昵称"
+                                class="input-dark w-full"
+                            >
+                        </div>
+
+                        <!-- Email (readonly) -->
+                        <div>
+                            <label class="block text-sm font-medium text-muted-200 mb-2">邮箱</label>
+                            <input
+                                type="email"
+                                :value="user?.email"
+                                disabled
+                                class="input-dark w-full opacity-50 cursor-not-allowed"
+                            >
+                        </div>
+
+                        <!-- Success/Error Message -->
+                        <div x-show="profileMessage" x-transition class="p-3 rounded-lg"
+                            :class="profileSuccess ? 'bg-green-500/10 border border-green-500/30' : 'bg-red-500/10 border border-red-500/30'">
+                            <p class="text-sm" :class="profileSuccess ? 'text-green-400' : 'text-red-400'" x-text="profileMessage"></p>
+                        </div>
+
+                        <!-- Submit Button -->
+                        <button
+                            type="submit"
+                            :disabled="profileLoading"
+                            class="btn-primary px-6 py-2.5 rounded-lg font-medium flex items-center gap-2"
+                        >
+                            <svg x-show="profileLoading" class="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
+                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                            </svg>
+                            保存更改
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Password Change -->
+                <div class="glass-card rounded-2xl p-6">
+                    <h2 class="text-lg font-display font-semibold text-white mb-6 flex items-center gap-2">
+                        <svg class="w-5 h-5 text-neon-cyan" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+                        </svg>
+                        修改密码
+                    </h2>
+
+                    <form @submit.prevent="changePassword()" class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium text-muted-200 mb-2">当前密码</label>
+                            <input
+                                type="password"
+                                x-model="currentPassword"
+                                required
+                                placeholder="输入当前密码"
+                                class="input-dark w-full"
+                            >
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-medium text-muted-200 mb-2">新密码</label>
+                            <input
+                                type="password"
+                                x-model="newPassword"
+                                required
+                                minlength="6"
+                                placeholder="至少6位新密码"
+                                class="input-dark w-full"
+                            >
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-medium text-muted-200 mb-2">确认新密码</label>
+                            <input
+                                type="password"
+                                x-model="confirmNewPassword"
+                                required
+                                placeholder="再次输入新密码"
+                                class="input-dark w-full"
+                                :class="confirmNewPassword && newPassword !== confirmNewPassword ? 'border-red-500' : ''"
+                            >
+                            <p x-show="confirmNewPassword && newPassword !== confirmNewPassword" class="mt-1 text-xs text-red-400">
+                                两次密码输入不一致
+                            </p>
+                        </div>
+
+                        <!-- Success/Error Message -->
+                        <div x-show="passwordMessage" x-transition class="p-3 rounded-lg"
+                            :class="passwordSuccess ? 'bg-green-500/10 border border-green-500/30' : 'bg-red-500/10 border border-red-500/30'">
+                            <p class="text-sm" :class="passwordSuccess ? 'text-green-400' : 'text-red-400'" x-text="passwordMessage"></p>
+                        </div>
+
+                        <button
+                            type="submit"
+                            :disabled="passwordLoading || newPassword !== confirmNewPassword"
+                            class="btn-ghost px-6 py-2.5 rounded-lg font-medium flex items-center gap-2 disabled:opacity-50"
+                        >
+                            <svg x-show="passwordLoading" class="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
+                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                            </svg>
+                            修改密码
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Right Column: Quick Actions & History -->
+            <div class="space-y-6">
+                <!-- Quick Actions -->
+                <div class="glass-card rounded-2xl p-6">
+                    <h2 class="text-lg font-display font-semibold text-white mb-4">快捷操作</h2>
+                    <div class="space-y-3">
+                        <a href="/app" class="flex items-center gap-3 p-3 rounded-xl bg-canvas-100 hover:bg-canvas-50 transition-colors">
+                            <div class="w-10 h-10 rounded-lg bg-neon-cyan/20 flex items-center justify-center">
+                                <svg class="w-5 h-5 text-neon-cyan" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/>
+                                </svg>
+                            </div>
+                            <span class="text-muted-200">开始创建</span>
+                        </a>
+                        <a href="/templates" class="flex items-center gap-3 p-3 rounded-xl bg-canvas-100 hover:bg-canvas-50 transition-colors">
+                            <div class="w-10 h-10 rounded-lg bg-neon-orange/20 flex items-center justify-center">
+                                <svg class="w-5 h-5 text-neon-orange" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 5a1 1 0 011-1h14a1 1 0 011 1v2a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM4 13a1 1 0 011-1h6a1 1 0 011 1v6a1 1 0 01-1 1H5a1 1 0 01-1-1v-6zM16 13a1 1 0 011-1h2a1 1 0 011 1v6a1 1 0 01-1 1h-2a1 1 0 01-1-1v-6z"/>
+                                </svg>
+                            </div>
+                            <span class="text-muted-200">浏览模板</span>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Logout -->
+                <button @click="logout()" class="w-full p-4 rounded-xl border border-red-500/30 text-red-400 hover:bg-red-500/10 transition-colors flex items-center justify-center gap-2">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/>
+                    </svg>
+                    退出登录
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function accountPage() {
+    return {
+        user: null,
+        editName: '',
+
+        // Profile form
+        profileLoading: false,
+        profileMessage: null,
+        profileSuccess: false,
+
+        // Password form
+        currentPassword: '',
+        newPassword: '',
+        confirmNewPassword: '',
+        passwordLoading: false,
+        passwordMessage: null,
+        passwordSuccess: false,
+
+        async init() {
+            await this.loadUser();
+        },
+
+        async loadUser() {
+            try {
+                const response = await fetch('/api/auth/me', {
+                    headers: {
+                        'Authorization': `Bearer ${localStorage.getItem('token')}`
+                    }
+                });
+                if (response.ok) {
+                    this.user = await response.json();
+                    this.editName = this.user.name || '';
+                } else {
+                    window.location.href = '/login';
+                }
+            } catch (e) {
+                window.location.href = '/login';
+            }
+        },
+
+        async updateProfile() {
+            this.profileLoading = true;
+            this.profileMessage = null;
+
+            try {
+                const response = await fetch('/api/user/profile', {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${localStorage.getItem('token')}`
+                    },
+                    body: JSON.stringify({ name: this.editName })
+                });
+
+                if (response.ok) {
+                    this.user = await response.json();
+                    this.profileSuccess = true;
+                    this.profileMessage = '个人信息已更新';
+                } else {
+                    const data = await response.json();
+                    this.profileSuccess = false;
+                    this.profileMessage = data.detail || '更新失败';
+                }
+            } catch (e) {
+                this.profileSuccess = false;
+                this.profileMessage = '网络错误';
+            } finally {
+                this.profileLoading = false;
+            }
+        },
+
+        async changePassword() {
+            if (this.newPassword !== this.confirmNewPassword) {
+                this.passwordSuccess = false;
+                this.passwordMessage = '两次密码输入不一致';
+                return;
+            }
+
+            this.passwordLoading = true;
+            this.passwordMessage = null;
+
+            try {
+                const response = await fetch('/api/user/password', {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${localStorage.getItem('token')}`
+                    },
+                    body: JSON.stringify({
+                        current_password: this.currentPassword,
+                        new_password: this.newPassword
+                    })
+                });
+
+                if (response.ok) {
+                    this.passwordSuccess = true;
+                    this.passwordMessage = '密码已修改';
+                    this.currentPassword = '';
+                    this.newPassword = '';
+                    this.confirmNewPassword = '';
+                } else {
+                    const data = await response.json();
+                    this.passwordSuccess = false;
+                    this.passwordMessage = data.detail || '修改失败';
+                }
+            } catch (e) {
+                this.passwordSuccess = false;
+                this.passwordMessage = '网络错误';
+            } finally {
+                this.passwordLoading = false;
+            }
+        },
+
+        formatTime(isoString) {
+            if (!isoString) return '-';
+            const date = new Date(isoString);
+            return date.toLocaleDateString('zh-CN', {
+                month: 'short',
+                day: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+        },
+
+        async logout() {
+            try {
+                await fetch('/api/auth/logout', { method: 'POST' });
+            } catch (e) {}
+            localStorage.removeItem('token');
+            localStorage.removeItem('user');
+            window.location.href = '/';
+        }
+    }
+}
+</script>
+{% endblock %}

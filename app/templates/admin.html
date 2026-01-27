@@ -1,0 +1,843 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>管理后台 - LovePPT</title>
+
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=Noto+Sans+SC:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        canvas: {
+                            50: '#18181B',
+                            100: '#121214',
+                            200: '#0A0A0B',
+                            300: '#060606',
+                            400: '#000000',
+                        },
+                        neon: {
+                            cyan: '#00FFFF',
+                            violet: '#8B5CF6',
+                            blue: '#0080FF',
+                            orange: '#FF6B00',
+                            pink: '#FF1493',
+                            green: '#00FF88',
+                        },
+                        muted: {
+                            100: '#FAFAFA',
+                            200: '#A1A1AA',
+                            300: '#71717A',
+                            400: '#52525B',
+                            500: '#3F3F46',
+                        }
+                    },
+                    fontFamily: {
+                        display: ['Syne', 'Noto Sans SC', 'sans-serif'],
+                        body: ['Noto Sans SC', 'sans-serif'],
+                    },
+                }
+            }
+        }
+    </script>
+
+    <!-- Alpine.js with Collapse Plugin -->
+    <script defer src="https://cdn.jsdelivr.net/npm/@alpinejs/collapse@3.x.x/dist/cdn.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+
+    <style>
+        [x-cloak] { display: none !important; }
+
+        body {
+            font-family: 'Noto Sans SC', sans-serif;
+            background-color: #0A0A0B;
+            color: #FAFAFA;
+        }
+
+        .gradient-text {
+            background: linear-gradient(135deg, #00FFFF 0%, #8B5CF6 50%, #0080FF 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #FF6B00 0%, #FF1493 100%);
+            color: white;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            border: none;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 0 30px rgba(255, 107, 0, 0.5);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .btn-ghost {
+            background: rgba(255, 255, 255, 0.05);
+            color: #A1A1AA;
+            font-weight: 500;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .btn-ghost:hover {
+            background: rgba(255, 255, 255, 0.1);
+            color: #FAFAFA;
+        }
+
+        .input-dark {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            padding: 14px 16px;
+            color: #FAFAFA;
+            transition: all 0.3s ease;
+            outline: none;
+        }
+
+        .input-dark::placeholder { color: #71717A; }
+
+        .input-dark:focus {
+            border-color: #00FFFF;
+            box-shadow: 0 0 0 3px rgba(0, 255, 255, 0.1);
+        }
+
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #18181B; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb { background: linear-gradient(135deg, #00FFFF, #8B5CF6); border-radius: 4px; }
+    </style>
+</head>
+<body class="antialiased min-h-screen" x-data="adminApp()" x-init="init()">
+    <div class="min-h-screen py-8">
+        <div class="max-w-7xl mx-auto px-4">
+            <!-- Auth Screen -->
+            <div x-show="!authenticated" class="min-h-[80vh] flex items-center justify-center">
+                <div class="w-full max-w-md">
+                    <div class="text-center mb-8">
+                        <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-neon-cyan to-neon-violet mx-auto flex items-center justify-center mb-4">
+                            <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+                            </svg>
+                        </div>
+                        <h1 class="text-2xl font-display font-bold text-white">管理后台</h1>
+                        <p class="text-muted-400 mt-2">请输入管理员密钥以继续</p>
+                    </div>
+
+                    <div class="glass-card rounded-2xl p-8">
+                        <form @submit.prevent="authenticate()">
+                            <div class="mb-4">
+                                <label class="block text-sm font-medium text-muted-200 mb-2">管理员密钥</label>
+                                <input
+                                    type="password"
+                                    x-model="secret"
+                                    required
+                                    placeholder="输入密钥"
+                                    class="input-dark w-full"
+                                >
+                            </div>
+
+                            <div x-show="error" x-transition class="mb-4 p-3 rounded-lg bg-red-500/10 border border-red-500/30">
+                                <p class="text-sm text-red-400" x-text="error"></p>
+                            </div>
+
+                            <button type="submit" :disabled="authLoading" class="btn-primary w-full py-3 rounded-xl font-medium flex items-center justify-center gap-2">
+                                <svg x-show="authLoading" class="w-5 h-5 animate-spin" fill="none" viewBox="0 0 24 24">
+                                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                                </svg>
+                                <span x-text="authLoading ? '验证中...' : '进入后台'"></span>
+                            </button>
+                        </form>
+                    </div>
+
+                    <p class="text-center mt-6">
+                        <a href="/" class="text-muted-400 hover:text-muted-200 text-sm flex items-center justify-center gap-2">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
+                            </svg>
+                            返回首页
+                        </a>
+                    </p>
+                </div>
+            </div>
+
+            <!-- Admin Panel -->
+            <div x-show="authenticated" x-cloak>
+                <!-- Header -->
+                <div class="flex items-center justify-between mb-8">
+                    <div>
+                        <h1 class="text-3xl font-display font-bold text-white">管理后台</h1>
+                        <p class="text-muted-400 mt-1">管理用户和系统数据</p>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <a href="/" class="btn-ghost px-4 py-2 rounded-lg text-sm flex items-center gap-2">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/>
+                            </svg>
+                            首页
+                        </a>
+                        <button @click="logout()" class="btn-ghost px-4 py-2 rounded-lg text-sm flex items-center gap-2">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/>
+                            </svg>
+                            退出
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Stats Cards -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-8">
+                    <div class="glass-card rounded-xl p-5">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-sm text-muted-400">总用户数</p>
+                                <p class="text-3xl font-bold text-neon-cyan mt-1" x-text="stats.totalUsers"></p>
+                            </div>
+                            <div class="w-12 h-12 rounded-xl bg-neon-cyan/20 flex items-center justify-center">
+                                <svg class="w-6 h-6 text-neon-cyan" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/>
+                                </svg>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="glass-card rounded-xl p-5">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-sm text-muted-400">生成记录数</p>
+                                <p class="text-3xl font-bold text-neon-violet mt-1" x-text="stats.totalGenerations"></p>
+                            </div>
+                            <div class="w-12 h-12 rounded-xl bg-neon-violet/20 flex items-center justify-center">
+                                <svg class="w-6 h-6 text-neon-violet" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                                </svg>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tabs -->
+                <div class="flex gap-2 mb-6 border-b border-muted-500/30">
+                    <button @click="activeTab = 'users'"
+                        class="px-4 py-3 text-sm font-medium transition-colors relative"
+                        :class="activeTab === 'users' ? 'text-neon-cyan' : 'text-muted-400 hover:text-muted-200'">
+                        用户管理
+                        <div x-show="activeTab === 'users'" class="absolute bottom-0 left-0 right-0 h-0.5 bg-neon-cyan"></div>
+                    </button>
+                    <button @click="activeTab = 'generations'; loadGenerations()"
+                        class="px-4 py-3 text-sm font-medium transition-colors relative"
+                        :class="activeTab === 'generations' ? 'text-neon-cyan' : 'text-muted-400 hover:text-muted-200'">
+                        生成记录
+                        <div x-show="activeTab === 'generations'" class="absolute bottom-0 left-0 right-0 h-0.5 bg-neon-cyan"></div>
+                    </button>
+                    <button @click="activeTab = 'settings'"
+                        class="px-4 py-3 text-sm font-medium transition-colors relative"
+                        :class="activeTab === 'settings' ? 'text-neon-cyan' : 'text-muted-400 hover:text-muted-200'">
+                        系统设置
+                        <div x-show="activeTab === 'settings'" class="absolute bottom-0 left-0 right-0 h-0.5 bg-neon-cyan"></div>
+                    </button>
+                </div>
+
+                <!-- Users Tab -->
+                <div x-show="activeTab === 'users'" class="glass-card rounded-2xl overflow-hidden">
+                    <div class="px-6 py-4 border-b border-muted-500/30 flex items-center justify-between">
+                        <h2 class="font-medium text-white">用户列表</h2>
+                        <button @click="loadUsers()" class="text-sm text-neon-cyan hover:underline flex items-center gap-1">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                            </svg>
+                            刷新
+                        </button>
+                    </div>
+
+                    <div x-show="users.length === 0" class="px-6 py-12 text-center">
+                        <svg class="w-16 h-16 text-muted-500 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/>
+                        </svg>
+                        <p class="text-muted-400">暂无用户</p>
+                    </div>
+
+                    <div x-show="users.length > 0" class="overflow-x-auto">
+                        <table class="w-full">
+                            <thead>
+                                <tr class="border-b border-muted-500/30">
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-muted-400 uppercase tracking-wider">邮箱</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-muted-400 uppercase tracking-wider">昵称</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-muted-400 uppercase tracking-wider">余额</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-muted-400 uppercase tracking-wider">已购买</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-muted-400 uppercase tracking-wider">已使用</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-muted-400 uppercase tracking-wider">注册时间</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-muted-400 uppercase tracking-wider">操作</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-muted-500/20">
+                                <template x-for="user in users" :key="user.id">
+                                    <tr class="hover:bg-canvas-100/50 transition-colors">
+                                        <td class="px-6 py-4 text-sm text-muted-200" x-text="user.email"></td>
+                                        <td class="px-6 py-4 text-sm text-muted-300" x-text="user.name || '-'"></td>
+                                        <td class="px-6 py-4 text-sm font-medium text-neon-cyan" x-text="user.balance"></td>
+                                        <td class="px-6 py-4 text-sm text-muted-400" x-text="user.total_purchased"></td>
+                                        <td class="px-6 py-4 text-sm text-muted-400" x-text="user.total_used"></td>
+                                        <td class="px-6 py-4 text-sm text-muted-400" x-text="formatTime(user.created_at)"></td>
+                                        <td class="px-6 py-4 text-sm">
+                                            <button @click="openAddBalanceModal(user)"
+                                                class="px-3 py-1.5 bg-neon-green/20 text-neon-green rounded-lg hover:bg-neon-green/30 transition-colors">
+                                                加额度
+                                            </button>
+                                        </td>
+                                    </tr>
+                                </template>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Generations Tab -->
+                <div x-show="activeTab === 'generations'">
+                    <!-- Generation Detail Panel -->
+                    <div x-show="selectedGeneration" x-transition class="mb-6">
+                        <div class="glass-card rounded-2xl overflow-hidden">
+                            <div class="px-6 py-4 border-b border-muted-500/30 flex items-center justify-between">
+                                <h2 class="font-medium text-white">生成详情</h2>
+                                <button @click="selectedGeneration = null" class="text-muted-400 hover:text-white">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                                    </svg>
+                                </button>
+                            </div>
+
+                            <div class="p-6">
+                                <!-- Basic Info -->
+                                <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+                                    <div class="bg-canvas-100/50 rounded-xl p-4">
+                                        <p class="text-xs text-muted-400 mb-1">用户</p>
+                                        <p class="text-sm text-white" x-text="selectedGeneration?.user_email"></p>
+                                    </div>
+                                    <div class="bg-canvas-100/50 rounded-xl p-4">
+                                        <p class="text-xs text-muted-400 mb-1">风格</p>
+                                        <p class="text-sm text-white" x-text="getStyleName(selectedGeneration?.style)"></p>
+                                    </div>
+                                    <div class="bg-canvas-100/50 rounded-xl p-4">
+                                        <p class="text-xs text-muted-400 mb-1">张数</p>
+                                        <p class="text-sm text-white" x-text="selectedGeneration?.slide_count"></p>
+                                    </div>
+                                    <div class="bg-canvas-100/50 rounded-xl p-4">
+                                        <p class="text-xs text-muted-400 mb-1">时间</p>
+                                        <p class="text-sm text-white" x-text="formatTime(selectedGeneration?.created_at)"></p>
+                                    </div>
+                                </div>
+
+                                <!-- Sections -->
+                                <div class="mb-6" x-show="selectedGeneration?.sections?.length > 0">
+                                    <h3 class="text-sm font-medium text-muted-200 mb-3">内容分片 (<span x-text="selectedGeneration?.sections?.length || 0"></span>)</h3>
+                                    <div class="space-y-3">
+                                        <template x-for="(section, idx) in selectedGeneration?.sections || []" :key="idx">
+                                            <div class="bg-canvas-100/30 rounded-xl border border-muted-500/20 overflow-hidden">
+                                                <button @click="section._expanded = !section._expanded"
+                                                    class="w-full px-4 py-3 flex items-center justify-between text-left hover:bg-canvas-100/50 transition-colors">
+                                                    <span class="text-sm text-white">
+                                                        <span class="text-muted-400 mr-2" x-text="'#' + (idx + 1)"></span>
+                                                        <span x-text="section.title"></span>
+                                                    </span>
+                                                    <svg class="w-4 h-4 text-muted-400 transition-transform" :class="section._expanded ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                                                    </svg>
+                                                </button>
+                                                <div x-show="section._expanded" x-collapse class="px-4 pb-4 space-y-3">
+                                                    <!-- Summary -->
+                                                    <div x-show="section.summary">
+                                                        <p class="text-xs text-muted-400 mb-1">摘要</p>
+                                                        <p class="text-sm text-muted-200" x-text="section.summary"></p>
+                                                    </div>
+                                                    <!-- Key Points -->
+                                                    <div x-show="section.key_points?.length > 0">
+                                                        <p class="text-xs text-muted-400 mb-1">关键要点</p>
+                                                        <ul class="text-sm text-muted-200 space-y-1">
+                                                            <template x-for="point in section.key_points" :key="point">
+                                                                <li class="flex items-start gap-2">
+                                                                    <span class="text-neon-cyan mt-1">•</span>
+                                                                    <span x-text="point"></span>
+                                                                </li>
+                                                            </template>
+                                                        </ul>
+                                                    </div>
+                                                    <!-- Data Highlights -->
+                                                    <div x-show="section.data_highlights?.length > 0">
+                                                        <p class="text-xs text-muted-400 mb-1">数据亮点</p>
+                                                        <ul class="text-sm text-muted-200 space-y-1">
+                                                            <template x-for="data in section.data_highlights" :key="data">
+                                                                <li class="flex items-start gap-2">
+                                                                    <span class="text-neon-green mt-1">📊</span>
+                                                                    <span x-text="data"></span>
+                                                                </li>
+                                                            </template>
+                                                        </ul>
+                                                    </div>
+                                                    <!-- Quotes -->
+                                                    <div x-show="section.quotes?.length > 0">
+                                                        <p class="text-xs text-muted-400 mb-1">引用观点</p>
+                                                        <ul class="text-sm text-muted-200 space-y-1">
+                                                            <template x-for="quote in section.quotes" :key="quote">
+                                                                <li class="flex items-start gap-2">
+                                                                    <span class="text-neon-violet mt-1">"</span>
+                                                                    <span x-text="quote"></span>
+                                                                </li>
+                                                            </template>
+                                                        </ul>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </template>
+                                    </div>
+                                </div>
+
+                                <!-- PPT Slides Preview -->
+                                <div x-show="selectedGeneration?.slides?.length > 0">
+                                    <h3 class="text-sm font-medium text-muted-200 mb-3">PPT 预览 (<span x-text="selectedGeneration?.slides?.length || 0"></span>)</h3>
+                                    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                                        <template x-for="slide in selectedGeneration?.slides || []" :key="slide.image_url">
+                                            <div class="relative group cursor-pointer" @click="previewImage = slide.image_url">
+                                                <img :src="slide.image_url" :alt="'Slide ' + slide.section_index"
+                                                    class="w-full rounded-lg border border-muted-500/30 hover:border-neon-cyan/50 transition-colors"
+                                                    onerror="this.src='/static/placeholder.svg'">
+                                                <div class="absolute bottom-2 left-2 px-2 py-0.5 bg-black/60 rounded text-xs text-white">
+                                                    <span x-text="slide.aspect_ratio"></span>
+                                                </div>
+                                            </div>
+                                        </template>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Generations List -->
+                    <div class="glass-card rounded-2xl overflow-hidden">
+                        <div class="px-6 py-4 border-b border-muted-500/30 flex items-center justify-between">
+                            <h2 class="font-medium text-white">生成记录</h2>
+                            <button @click="loadGenerations()" class="text-sm text-neon-cyan hover:underline flex items-center gap-1">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                                </svg>
+                                刷新
+                            </button>
+                        </div>
+
+                        <div x-show="generations.length === 0" class="px-6 py-12 text-center">
+                            <svg class="w-16 h-16 text-muted-500 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17V7m0 10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h2a2 2 0 012 2m0 10a2 2 0 002 2h2a2 2 0 002-2M9 7a2 2 0 012-2h2a2 2 0 012 2m0 10V7m0 10a2 2 0 002 2h2a2 2 0 002-2V7a2 2 0 00-2-2h-2a2 2 0 00-2 2"/>
+                            </svg>
+                            <p class="text-muted-400">暂无生成记录</p>
+                        </div>
+
+                        <div x-show="generations.length > 0" class="overflow-x-auto">
+                            <table class="w-full">
+                                <thead>
+                                    <tr class="border-b border-muted-500/30">
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-muted-400 uppercase tracking-wider">缩略图</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-muted-400 uppercase tracking-wider">用户</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-muted-400 uppercase tracking-wider">标题</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-muted-400 uppercase tracking-wider">风格</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-muted-400 uppercase tracking-wider">张数</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-muted-400 uppercase tracking-wider">时间</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-muted-400 uppercase tracking-wider">操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-muted-500/20">
+                                    <template x-for="gen in generations" :key="gen.id">
+                                        <tr class="hover:bg-canvas-100/50 transition-colors">
+                                            <td class="px-6 py-4">
+                                                <img :src="gen.thumbnail_url || '/static/placeholder.svg'"
+                                                    class="w-16 h-9 object-cover rounded border border-muted-500/30"
+                                                    onerror="this.src='/static/placeholder.svg'">
+                                            </td>
+                                            <td class="px-6 py-4 text-sm text-muted-200" x-text="gen.user_email"></td>
+                                            <td class="px-6 py-4 text-sm text-white max-w-xs truncate" x-text="gen.title"></td>
+                                            <td class="px-6 py-4 text-sm">
+                                                <span class="px-2 py-1 rounded-full text-xs"
+                                                    :class="{
+                                                        'bg-neon-cyan/20 text-neon-cyan': gen.style === 'apple',
+                                                        'bg-neon-orange/20 text-neon-orange': gen.style === 'mckinsey',
+                                                        'bg-neon-violet/20 text-neon-violet': gen.style === 'jiazi',
+                                                        'bg-muted-500/20 text-muted-300': gen.style === 'professional'
+                                                    }"
+                                                    x-text="getStyleName(gen.style)"></span>
+                                            </td>
+                                            <td class="px-6 py-4 text-sm text-muted-300" x-text="gen.slide_count"></td>
+                                            <td class="px-6 py-4 text-sm text-muted-400" x-text="formatTime(gen.created_at)"></td>
+                                            <td class="px-6 py-4 text-sm">
+                                                <button @click="viewGenerationDetail(gen.task_id)"
+                                                    class="px-3 py-1.5 bg-neon-cyan/20 text-neon-cyan rounded-lg hover:bg-neon-cyan/30 transition-colors">
+                                                    查看
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    </template>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Image Preview Modal -->
+                <div x-show="previewImage" x-transition
+                    class="fixed inset-0 z-50 flex items-center justify-center bg-black/80"
+                    @click.self="previewImage = null">
+                    <div class="relative max-w-4xl max-h-[90vh]">
+                        <img :src="previewImage" class="max-w-full max-h-[90vh] object-contain rounded-lg">
+                        <button @click="previewImage = null"
+                            class="absolute top-4 right-4 p-2 bg-black/60 rounded-full text-white hover:bg-black/80">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Add Balance Modal -->
+                <div x-show="showAddBalanceModal" x-transition
+                    class="fixed inset-0 z-50 flex items-center justify-center bg-black/80"
+                    @click.self="showAddBalanceModal = false">
+                    <div class="glass-card rounded-2xl p-6 w-full max-w-md mx-4">
+                        <h3 class="text-lg font-medium text-white mb-4">增加用户额度</h3>
+                        <div class="mb-4">
+                            <label class="block text-sm text-muted-400 mb-1">用户</label>
+                            <p class="text-white" x-text="addBalanceUser?.email"></p>
+                        </div>
+                        <div class="mb-4">
+                            <label class="block text-sm text-muted-400 mb-1">当前余额</label>
+                            <p class="text-neon-cyan font-medium" x-text="addBalanceUser?.balance + ' 张'"></p>
+                        </div>
+                        <div class="mb-6">
+                            <label class="block text-sm text-muted-400 mb-2">增加张数</label>
+                            <input type="number" x-model.number="addBalanceAmount" min="1" placeholder="输入数量"
+                                class="input-dark w-full">
+                        </div>
+                        <div class="flex gap-3">
+                            <button @click="showAddBalanceModal = false"
+                                class="btn-ghost flex-1 py-2.5 rounded-xl">
+                                取消
+                            </button>
+                            <button @click="submitAddBalance()" :disabled="!addBalanceAmount || addBalanceAmount < 1"
+                                class="btn-primary flex-1 py-2.5 rounded-xl">
+                                确认增加
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Settings Tab -->
+                <div x-show="activeTab === 'settings'" class="space-y-6">
+                    <!-- API Settings Card -->
+                    <div class="glass-card rounded-2xl overflow-hidden">
+                        <div class="px-6 py-4 border-b border-muted-500/30 flex items-center justify-between">
+                            <h2 class="font-medium text-white">图片生成 API 设置</h2>
+                            <button @click="loadApiSettings()" class="text-sm text-neon-cyan hover:underline flex items-center gap-1">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                                </svg>
+                                刷新
+                            </button>
+                        </div>
+
+                        <div class="p-6">
+                            <!-- Current Status -->
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+                                <div class="bg-canvas-100/50 rounded-xl p-4">
+                                    <p class="text-xs text-muted-400 mb-1">当前设置</p>
+                                    <p class="text-lg font-medium" :class="{
+                                        'text-neon-cyan': apiSettings.priority_setting === 'auto',
+                                        'text-neon-orange': apiSettings.priority_setting === 'neko',
+                                        'text-neon-blue': apiSettings.priority_setting === 'google'
+                                    }">
+                                        <span x-show="apiSettings.priority_setting === 'auto'">自动切换</span>
+                                        <span x-show="apiSettings.priority_setting === 'neko'">Neko 优先</span>
+                                        <span x-show="apiSettings.priority_setting === 'google'">Google 优先</span>
+                                    </p>
+                                </div>
+                                <div class="bg-canvas-100/50 rounded-xl p-4">
+                                    <p class="text-xs text-muted-400 mb-1">当前主 API</p>
+                                    <p class="text-lg font-medium" :class="{
+                                        'text-neon-orange': apiSettings.current_primary === 'neko',
+                                        'text-neon-blue': apiSettings.current_primary === 'google'
+                                    }">
+                                        <span x-text="apiSettings.current_primary === 'neko' ? 'Neko' : 'Google'"></span>
+                                        <span class="text-xs text-muted-400 ml-1">(备用: <span x-text="apiSettings.current_fallback === 'neko' ? 'Neko' : 'Google'"></span>)</span>
+                                    </p>
+                                </div>
+                                <div class="bg-canvas-100/50 rounded-xl p-4">
+                                    <p class="text-xs text-muted-400 mb-1">UTC 时间</p>
+                                    <p class="text-lg font-medium text-white">
+                                        <span x-text="apiSettings.utc_hour"></span>:00
+                                        <span class="text-xs ml-1" :class="apiSettings.is_na_daytime ? 'text-neon-orange' : 'text-neon-blue'">
+                                            (<span x-text="apiSettings.is_na_daytime ? '北美白天' : '北美夜间'"></span>)
+                                        </span>
+                                    </p>
+                                </div>
+                            </div>
+
+                            <!-- Priority Selection -->
+                            <div class="mb-4">
+                                <label class="block text-sm font-medium text-muted-200 mb-3">选择 API 优先级</label>
+                                <div class="flex flex-wrap gap-3">
+                                    <button @click="setApiPriority('auto')"
+                                        class="px-4 py-2.5 rounded-xl font-medium transition-all flex items-center gap-2"
+                                        :class="apiSettings.priority_setting === 'auto' ? 'bg-neon-cyan/20 text-neon-cyan border border-neon-cyan/50' : 'bg-canvas-100/50 text-muted-300 border border-transparent hover:bg-canvas-100'">
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                                        </svg>
+                                        自动 (按时区)
+                                    </button>
+                                    <button @click="setApiPriority('neko')"
+                                        class="px-4 py-2.5 rounded-xl font-medium transition-all flex items-center gap-2"
+                                        :class="apiSettings.priority_setting === 'neko' ? 'bg-neon-orange/20 text-neon-orange border border-neon-orange/50' : 'bg-canvas-100/50 text-muted-300 border border-transparent hover:bg-canvas-100'">
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                                        </svg>
+                                        Neko 优先
+                                    </button>
+                                    <button @click="setApiPriority('google')"
+                                        class="px-4 py-2.5 rounded-xl font-medium transition-all flex items-center gap-2"
+                                        :class="apiSettings.priority_setting === 'google' ? 'bg-neon-blue/20 text-neon-blue border border-neon-blue/50' : 'bg-canvas-100/50 text-muted-300 border border-transparent hover:bg-canvas-100'">
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9"/>
+                                        </svg>
+                                        Google 优先
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Info Box -->
+                            <div class="bg-canvas-100/30 rounded-xl p-4 border border-muted-500/20">
+                                <div class="flex items-start gap-3">
+                                    <svg class="w-5 h-5 text-neon-cyan mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                                    </svg>
+                                    <div class="text-sm text-muted-300">
+                                        <p class="mb-2"><strong class="text-white">自动模式：</strong>北美白天 (UTC 14:00-06:00) 使用 Neko，其他时间使用 Google</p>
+                                        <p><strong class="text-white">故障转移：</strong>如果主 API 失败，会自动切换到备用 API 重试</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    function adminApp() {
+        return {
+            secret: '',
+            authenticated: false,
+            authLoading: false,
+            error: null,
+            activeTab: 'users',
+            users: [],
+            stats: {
+                totalUsers: 0,
+                totalGenerations: 0
+            },
+            apiSettings: {
+                priority_setting: 'auto',
+                current_primary: 'google',
+                current_fallback: 'neko',
+                utc_hour: 0,
+                is_na_daytime: false
+            },
+            generations: [],
+            selectedGeneration: null,
+            previewImage: null,
+            showAddBalanceModal: false,
+            addBalanceUser: null,
+            addBalanceAmount: 10,
+
+            async init() {
+                const saved = localStorage.getItem('admin_secret');
+                if (saved) {
+                    this.secret = saved;
+                    await this.authenticate();
+                }
+            },
+
+            async authenticate() {
+                this.error = null;
+                this.authLoading = true;
+
+                try {
+                    const response = await fetch(`/api/admin/users?secret=${this.secret}`);
+                    if (response.status === 403) {
+                        this.error = '密钥错误';
+                        return;
+                    }
+                    if (response.ok) {
+                        this.authenticated = true;
+                        localStorage.setItem('admin_secret', this.secret);
+                        await this.loadAll();
+                    }
+                } catch (e) {
+                    this.error = '连接失败';
+                } finally {
+                    this.authLoading = false;
+                }
+            },
+
+            logout() {
+                localStorage.removeItem('admin_secret');
+                this.authenticated = false;
+                this.secret = '';
+            },
+
+            async loadAll() {
+                await Promise.all([
+                    this.loadUsers(),
+                    this.loadApiSettings(),
+                    this.loadGenerations()
+                ]);
+            },
+
+            async loadUsers() {
+                try {
+                    const response = await fetch(`/api/admin/users?secret=${this.secret}`);
+                    if (response.ok) {
+                        this.users = await response.json();
+                        this.stats.totalUsers = this.users.length;
+                    }
+                } catch (e) {}
+            },
+
+            async loadApiSettings() {
+                try {
+                    const response = await fetch(`/api/admin/api-settings?secret=${this.secret}`);
+                    if (response.ok) {
+                        this.apiSettings = await response.json();
+                    }
+                } catch (e) {}
+            },
+
+            async setApiPriority(priority) {
+                try {
+                    const response = await fetch(`/api/admin/api-settings?secret=${this.secret}`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ priority })
+                    });
+                    if (response.ok) {
+                        this.apiSettings = await response.json();
+                    }
+                } catch (e) {
+                    alert('设置失败');
+                }
+            },
+
+            async loadGenerations() {
+                try {
+                    const response = await fetch(`/api/admin/generations?secret=${this.secret}`);
+                    if (response.ok) {
+                        this.generations = await response.json();
+                        this.stats.totalGenerations = this.generations.length;
+                    }
+                } catch (e) {}
+            },
+
+            async viewGenerationDetail(taskId) {
+                try {
+                    const response = await fetch(`/api/admin/generations/${taskId}?secret=${this.secret}`);
+                    if (response.ok) {
+                        const data = await response.json();
+                        // Add _expanded property to sections
+                        if (data.sections) {
+                            data.sections = data.sections.map(s => ({ ...s, _expanded: false }));
+                        }
+                        this.selectedGeneration = data;
+                    }
+                } catch (e) {
+                    alert('加载详情失败');
+                }
+            },
+
+            getStyleName(style) {
+                const names = {
+                    'apple': 'Apple',
+                    'mckinsey': '麦肯锡',
+                    'jiazi': '甲子',
+                    'professional': '商务'
+                };
+                return names[style] || style;
+            },
+
+            openAddBalanceModal(user) {
+                this.addBalanceUser = user;
+                this.addBalanceAmount = 10;
+                this.showAddBalanceModal = true;
+            },
+
+            async submitAddBalance() {
+                if (!this.addBalanceUser || !this.addBalanceAmount || this.addBalanceAmount < 1) return;
+
+                try {
+                    const response = await fetch(`/api/admin/add-balance?secret=${this.secret}`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            user_id: this.addBalanceUser.id,
+                            amount: this.addBalanceAmount
+                        })
+                    });
+
+                    if (response.ok) {
+                        const data = await response.json();
+                        alert(`成功！${data.user_email} 余额: ${data.old_balance} -> ${data.new_balance} 张`);
+                        this.showAddBalanceModal = false;
+                        await this.loadUsers();
+                    } else {
+                        const err = await response.json();
+                        alert('操作失败: ' + (err.detail || '未知错误'));
+                    }
+                } catch (e) {
+                    alert('操作失败');
+                }
+            },
+
+            formatTime(isoString) {
+                if (!isoString) return '-';
+                const date = new Date(isoString);
+                return date.toLocaleString('zh-CN', {
+                    month: '2-digit',
+                    day: '2-digit',
+                    hour: '2-digit',
+                    minute: '2-digit'
+                });
+            }
+        };
+    }
+    </script>
+</body>
+</html>

@@ -1,0 +1,485 @@
+{% extends "base.html" %}
+
+{% block title %}模板库 - LovePPT{% endblock %}
+
+{% block content %}
+<div x-data="templatesApp()" class="min-h-screen">
+    <!-- Hero Section -->
+    <section class="pt-24 pb-12 px-4">
+        <div class="max-w-6xl mx-auto text-center">
+            <h1 class="text-4xl md:text-5xl font-display font-bold mb-4">
+                <span class="gradient-text">精选模板库</span>
+            </h1>
+            <p class="text-lg text-muted-200 max-w-2xl mx-auto mb-8">
+                浏览数百款专业设计的PPT模板，一键应用到您的演示文稿
+            </p>
+
+            <!-- Search Bar -->
+            <div class="max-w-xl mx-auto relative">
+                <input
+                    type="text"
+                    x-model="searchQuery"
+                    @input="filterTemplates()"
+                    placeholder="搜索模板..."
+                    class="input-dark w-full pl-12 pr-4 py-4 rounded-xl text-lg"
+                >
+                <svg class="w-6 h-6 text-muted-300 absolute left-4 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                </svg>
+            </div>
+        </div>
+    </section>
+
+    <!-- Filters Section -->
+    <section class="px-4 pb-8">
+        <div class="max-w-6xl mx-auto">
+            <!-- Category Tabs -->
+            <div class="flex flex-wrap gap-3 justify-center mb-6">
+                <template x-for="category in categories" :key="category.id">
+                    <button
+                        @click="activeCategory = category.id; filterTemplates()"
+                        :class="activeCategory === category.id
+                            ? 'bg-gradient-to-r from-neon-cyan to-neon-violet text-canvas-200'
+                            : 'glass-card-static text-muted-200 hover:text-white hover:border-neon-cyan/30'"
+                        class="px-5 py-2.5 rounded-full text-sm font-medium transition-all duration-300"
+                        x-text="category.name"
+                    ></button>
+                </template>
+            </div>
+
+            <!-- Style Tags -->
+            <div class="flex flex-wrap gap-2 justify-center">
+                <template x-for="style in styles" :key="style.id">
+                    <button
+                        @click="toggleStyle(style.id)"
+                        :class="activeStyles.includes(style.id)
+                            ? 'border-neon-violet bg-neon-violet/10 text-neon-violet'
+                            : 'border-muted-400 text-muted-300 hover:border-muted-300'"
+                        class="px-3 py-1.5 rounded-lg text-xs border transition-all duration-300"
+                        x-text="style.name"
+                    ></button>
+                </template>
+            </div>
+        </div>
+    </section>
+
+    <!-- Templates Grid -->
+    <section class="px-4 pb-16">
+        <div class="max-w-6xl mx-auto">
+            <!-- Results Count -->
+            <div class="flex items-center justify-between mb-6">
+                <p class="text-muted-300 text-sm">
+                    找到 <span class="text-neon-cyan" x-text="filteredTemplates.length"></span> 个模板
+                </p>
+                <div class="flex items-center gap-2">
+                    <span class="text-muted-400 text-sm">排序：</span>
+                    <select x-model="sortBy" @change="sortTemplates()" class="input-dark px-3 py-1.5 rounded-lg text-sm">
+                        <option value="popular">最受欢迎</option>
+                        <option value="newest">最新上架</option>
+                        <option value="name">名称排序</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Grid -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                <template x-for="template in filteredTemplates" :key="template.id">
+                    <div
+                        @click="openPreview(template)"
+                        class="glass-card-static rounded-2xl overflow-hidden cursor-pointer group hover:border-neon-cyan/30 transition-all duration-300"
+                    >
+                        <!-- Preview Image -->
+                        <div class="aspect-[16/10] bg-canvas-100 relative overflow-hidden">
+                            <img
+                                :src="template.preview"
+                                :alt="template.name"
+                                class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                            >
+                            <!-- Overlay -->
+                            <div class="absolute inset-0 bg-gradient-to-t from-canvas-200/90 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                                <div class="absolute bottom-4 left-4 right-4 flex items-center justify-between">
+                                    <span class="text-xs text-muted-200 flex items-center gap-1">
+                                        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+                                            <path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/>
+                                        </svg>
+                                        <span x-text="template.views"></span>
+                                    </span>
+                                    <button class="btn-primary px-3 py-1.5 rounded-lg text-xs">
+                                        使用模板
+                                    </button>
+                                </div>
+                            </div>
+                            <!-- Badge -->
+                            <div x-show="template.isPremium" class="absolute top-3 right-3">
+                                <span class="bg-gradient-to-r from-neon-orange to-neon-pink text-white text-xs px-2 py-1 rounded-full font-medium">
+                                    PRO
+                                </span>
+                            </div>
+                            <div x-show="template.isNew && !template.isPremium" class="absolute top-3 right-3">
+                                <span class="bg-neon-green/20 text-neon-green text-xs px-2 py-1 rounded-full font-medium border border-neon-green/30">
+                                    NEW
+                                </span>
+                            </div>
+                        </div>
+                        <!-- Info -->
+                        <div class="p-4">
+                            <h3 class="font-medium text-white mb-1 group-hover:text-neon-cyan transition-colors" x-text="template.name"></h3>
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs text-muted-300" x-text="template.category"></span>
+                                <div class="flex items-center gap-1">
+                                    <svg class="w-4 h-4 text-neon-orange" fill="currentColor" viewBox="0 0 24 24">
+                                        <path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/>
+                                    </svg>
+                                    <span class="text-xs text-muted-200" x-text="template.rating"></span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </template>
+            </div>
+
+            <!-- Empty State -->
+            <div x-show="filteredTemplates.length === 0" class="text-center py-16">
+                <svg class="w-16 h-16 text-muted-400 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                </svg>
+                <p class="text-muted-300 mb-2">没有找到匹配的模板</p>
+                <button @click="resetFilters()" class="text-neon-cyan hover:underline text-sm">
+                    清除筛选条件
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- Preview Modal -->
+    <div
+        x-show="showPreview"
+        x-transition:enter="transition ease-out duration-300"
+        x-transition:enter-start="opacity-0"
+        x-transition:enter-end="opacity-100"
+        x-transition:leave="transition ease-in duration-200"
+        x-transition:leave-start="opacity-100"
+        x-transition:leave-end="opacity-0"
+        @click.self="showPreview = false"
+        class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-canvas-300/90 backdrop-blur-sm"
+        style="display: none;"
+    >
+        <div
+            x-show="showPreview"
+            x-transition:enter="transition ease-out duration-300"
+            x-transition:enter-start="opacity-0 scale-95"
+            x-transition:enter-end="opacity-100 scale-100"
+            x-transition:leave="transition ease-in duration-200"
+            x-transition:leave-start="opacity-100 scale-100"
+            x-transition:leave-end="opacity-0 scale-95"
+            class="glass-card rounded-2xl max-w-4xl w-full max-h-[90vh] overflow-hidden"
+        >
+            <!-- Modal Header -->
+            <div class="flex items-center justify-between p-4 border-b border-muted-500/30">
+                <div>
+                    <h3 class="font-display font-semibold text-xl text-white" x-text="selectedTemplate?.name"></h3>
+                    <p class="text-sm text-muted-300" x-text="selectedTemplate?.category"></p>
+                </div>
+                <button @click="showPreview = false" class="p-2 hover:bg-muted-500/30 rounded-lg transition-colors">
+                    <svg class="w-6 h-6 text-muted-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Modal Body -->
+            <div class="p-6 overflow-y-auto" style="max-height: calc(90vh - 140px);">
+                <!-- Large Preview -->
+                <div class="aspect-[16/10] bg-canvas-100 rounded-xl overflow-hidden mb-6">
+                    <img
+                        :src="selectedTemplate?.preview"
+                        :alt="selectedTemplate?.name"
+                        class="w-full h-full object-contain"
+                    >
+                </div>
+
+                <!-- Template Info -->
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+                    <div class="glass-card-static rounded-xl p-4 text-center">
+                        <p class="text-2xl font-bold text-neon-cyan" x-text="selectedTemplate?.pages || 0"></p>
+                        <p class="text-xs text-muted-300">页面数量</p>
+                    </div>
+                    <div class="glass-card-static rounded-xl p-4 text-center">
+                        <p class="text-2xl font-bold text-neon-violet" x-text="selectedTemplate?.downloads || 0"></p>
+                        <p class="text-xs text-muted-300">下载次数</p>
+                    </div>
+                    <div class="glass-card-static rounded-xl p-4 text-center">
+                        <div class="flex items-center justify-center gap-1">
+                            <svg class="w-5 h-5 text-neon-orange" fill="currentColor" viewBox="0 0 24 24">
+                                <path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/>
+                            </svg>
+                            <span class="text-2xl font-bold text-white" x-text="selectedTemplate?.rating || 0"></span>
+                        </div>
+                        <p class="text-xs text-muted-300">用户评分</p>
+                    </div>
+                    <div class="glass-card-static rounded-xl p-4 text-center">
+                        <p class="text-2xl font-bold text-neon-green" x-text="selectedTemplate?.style || '-'"></p>
+                        <p class="text-xs text-muted-300">设计风格</p>
+                    </div>
+                </div>
+
+                <!-- Tags -->
+                <div class="flex flex-wrap gap-2">
+                    <template x-for="tag in selectedTemplate?.tags || []" :key="tag">
+                        <span class="px-3 py-1 rounded-full text-xs bg-muted-500/30 text-muted-200" x-text="tag"></span>
+                    </template>
+                </div>
+            </div>
+
+            <!-- Modal Footer -->
+            <div class="flex items-center justify-between p-4 border-t border-muted-500/30 bg-canvas-100/50">
+                <div class="flex items-center gap-4">
+                    <button class="btn-ghost px-4 py-2 rounded-lg flex items-center gap-2 text-sm">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/>
+                        </svg>
+                        收藏
+                    </button>
+                </div>
+                <div class="flex items-center gap-3">
+                    <template x-if="selectedTemplate?.isPremium">
+                        <span class="text-sm text-muted-300">
+                            需要 <span class="text-neon-orange font-medium">PRO</span> 会员
+                        </span>
+                    </template>
+                    <a :href="'/app?template=' + selectedTemplate?.id" class="btn-primary px-6 py-2.5 rounded-xl font-medium text-sm">
+                        使用此模板
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function templatesApp() {
+    return {
+        searchQuery: '',
+        activeCategory: 'all',
+        activeStyles: [],
+        sortBy: 'popular',
+        showPreview: false,
+        selectedTemplate: null,
+
+        categories: [
+            { id: 'all', name: '全部' },
+            { id: 'business', name: '商务' },
+            { id: 'tech', name: '科技' },
+            { id: 'education', name: '教育' },
+            { id: 'creative', name: '创意' },
+            { id: 'marketing', name: '营销' },
+        ],
+
+        styles: [
+            { id: 'minimal', name: '极简' },
+            { id: 'modern', name: '现代' },
+            { id: 'colorful', name: '多彩' },
+            { id: 'dark', name: '暗色' },
+            { id: 'gradient', name: '渐变' },
+        ],
+
+        templates: [
+            {
+                id: 1,
+                name: '商务年度报告',
+                category: '商务',
+                style: '极简',
+                preview: 'https://placehold.co/640x400/0A0A0B/00FFFF?text=商务年度报告',
+                tags: ['年报', '企业', '数据'],
+                rating: 4.8,
+                views: '12.5k',
+                downloads: 3420,
+                pages: 24,
+                isPremium: false,
+                isNew: true,
+                categoryId: 'business',
+                styleId: 'minimal'
+            },
+            {
+                id: 2,
+                name: '科技产品发布',
+                category: '科技',
+                style: '现代',
+                preview: 'https://placehold.co/640x400/0A0A0B/8B5CF6?text=科技产品发布',
+                tags: ['产品', '发布会', '科技'],
+                rating: 4.9,
+                views: '8.2k',
+                downloads: 2180,
+                pages: 18,
+                isPremium: true,
+                isNew: false,
+                categoryId: 'tech',
+                styleId: 'modern'
+            },
+            {
+                id: 3,
+                name: '教育培训课件',
+                category: '教育',
+                style: '多彩',
+                preview: 'https://placehold.co/640x400/0A0A0B/00FF88?text=教育培训课件',
+                tags: ['课件', '培训', '学习'],
+                rating: 4.7,
+                views: '15.3k',
+                downloads: 5620,
+                pages: 32,
+                isPremium: false,
+                isNew: false,
+                categoryId: 'education',
+                styleId: 'colorful'
+            },
+            {
+                id: 4,
+                name: '创意作品集',
+                category: '创意',
+                style: '渐变',
+                preview: 'https://placehold.co/640x400/0A0A0B/FF1493?text=创意作品集',
+                tags: ['作品集', '设计', '创意'],
+                rating: 4.6,
+                views: '6.8k',
+                downloads: 1890,
+                pages: 20,
+                isPremium: true,
+                isNew: true,
+                categoryId: 'creative',
+                styleId: 'gradient'
+            },
+            {
+                id: 5,
+                name: '营销方案提案',
+                category: '营销',
+                style: '现代',
+                preview: 'https://placehold.co/640x400/0A0A0B/FF6B00?text=营销方案提案',
+                tags: ['营销', '提案', '策划'],
+                rating: 4.8,
+                views: '9.1k',
+                downloads: 2750,
+                pages: 28,
+                isPremium: false,
+                isNew: false,
+                categoryId: 'marketing',
+                styleId: 'modern'
+            },
+            {
+                id: 6,
+                name: '数据分析报告',
+                category: '商务',
+                style: '暗色',
+                preview: 'https://placehold.co/640x400/0A0A0B/0080FF?text=数据分析报告',
+                tags: ['数据', '分析', '图表'],
+                rating: 4.9,
+                views: '11.2k',
+                downloads: 4120,
+                pages: 22,
+                isPremium: true,
+                isNew: false,
+                categoryId: 'business',
+                styleId: 'dark'
+            },
+            {
+                id: 7,
+                name: '极简商务汇报',
+                category: '商务',
+                style: '极简',
+                preview: 'https://placehold.co/640x400/0A0A0B/FFFFFF?text=极简商务汇报',
+                tags: ['汇报', '简约', '商务'],
+                rating: 4.5,
+                views: '7.6k',
+                downloads: 2340,
+                pages: 16,
+                isPremium: false,
+                isNew: false,
+                categoryId: 'business',
+                styleId: 'minimal'
+            },
+            {
+                id: 8,
+                name: 'AI技术白皮书',
+                category: '科技',
+                style: '渐变',
+                preview: 'https://placehold.co/640x400/0A0A0B/00FFFF?text=AI技术白皮书',
+                tags: ['AI', '白皮书', '技术'],
+                rating: 4.9,
+                views: '18.9k',
+                downloads: 6780,
+                pages: 36,
+                isPremium: true,
+                isNew: true,
+                categoryId: 'tech',
+                styleId: 'gradient'
+            },
+        ],
+
+        filteredTemplates: [],
+
+        init() {
+            this.filteredTemplates = [...this.templates];
+        },
+
+        toggleStyle(styleId) {
+            const index = this.activeStyles.indexOf(styleId);
+            if (index > -1) {
+                this.activeStyles.splice(index, 1);
+            } else {
+                this.activeStyles.push(styleId);
+            }
+            this.filterTemplates();
+        },
+
+        filterTemplates() {
+            let result = [...this.templates];
+
+            if (this.searchQuery) {
+                const query = this.searchQuery.toLowerCase();
+                result = result.filter(t =>
+                    t.name.toLowerCase().includes(query) ||
+                    t.category.toLowerCase().includes(query) ||
+                    t.tags.some(tag => tag.toLowerCase().includes(query))
+                );
+            }
+
+            if (this.activeCategory !== 'all') {
+                result = result.filter(t => t.categoryId === this.activeCategory);
+            }
+
+            if (this.activeStyles.length > 0) {
+                result = result.filter(t => this.activeStyles.includes(t.styleId));
+            }
+
+            this.filteredTemplates = result;
+            this.sortTemplates();
+        },
+
+        sortTemplates() {
+            switch(this.sortBy) {
+                case 'popular':
+                    this.filteredTemplates.sort((a, b) => b.downloads - a.downloads);
+                    break;
+                case 'newest':
+                    this.filteredTemplates.sort((a, b) => (b.isNew ? 1 : 0) - (a.isNew ? 1 : 0));
+                    break;
+                case 'name':
+                    this.filteredTemplates.sort((a, b) => a.name.localeCompare(b.name, 'zh'));
+                    break;
+            }
+        },
+
+        resetFilters() {
+            this.searchQuery = '';
+            this.activeCategory = 'all';
+            this.activeStyles = [];
+            this.filterTemplates();
+        },
+
+        openPreview(template) {
+            this.selectedTemplate = template;
+            this.showPreview = true;
+        }
+    }
+}
+</script>
+{% endblock %}

@@ -1,0 +1,2161 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div x-data="app()" x-cloak class="min-h-screen px-4 sm:px-6 lg:px-8 pb-12 relative">
+    <!-- Background Glows -->
+    <div class="bg-glow w-[500px] h-[500px] bg-neon-cyan/10 -top-40 -left-40 fixed"></div>
+    <div class="bg-glow w-[400px] h-[400px] bg-neon-violet/10 top-1/2 -right-40 fixed"></div>
+
+    <!-- History Panel View -->
+    <div x-show="showHistory"
+        x-transition:enter="transition ease-out duration-300"
+        x-transition:enter-start="opacity-0 translate-y-6"
+        x-transition:enter-end="opacity-100 translate-y-0"
+        class="max-w-6xl mx-auto relative z-10 mb-8">
+
+        <!-- Header -->
+        <div class="glass-card-static rounded-3xl p-6 sm:p-8 mb-6">
+            <div>
+                <h2 class="text-xl sm:text-2xl font-display font-bold">历史记录</h2>
+                <p class="text-muted-300 mt-1">查看您之前生成的 PPT</p>
+            </div>
+        </div>
+
+        <!-- Loading State -->
+        <div x-show="historyLoading" class="text-center py-12">
+            <svg class="animate-spin w-10 h-10 mx-auto text-neon-cyan mb-4" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+            </svg>
+            <p class="text-muted-400">加载中...</p>
+        </div>
+
+        <!-- Empty State -->
+        <div x-show="!historyLoading && historyRecords.length === 0" class="text-center py-12">
+            <div class="w-20 h-20 rounded-2xl bg-white/5 flex items-center justify-center mx-auto mb-4">
+                <svg class="w-10 h-10 text-muted-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                </svg>
+            </div>
+            <p class="text-muted-400 mb-4">暂无生成记录</p>
+            <button @click="closeHistory()" class="btn-primary px-6 py-3">
+                开始创建
+            </button>
+        </div>
+
+        <!-- History Cards Grid -->
+        <div x-show="!historyLoading && historyRecords.length > 0" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            <template x-for="record in historyRecords" :key="record.id">
+                <div class="glass-card rounded-2xl overflow-hidden group card-hover cursor-pointer" @click="viewHistoryDetail(record)">
+                    <!-- Thumbnail -->
+                    <div class="relative aspect-video bg-canvas-100">
+                        <img :src="record.thumbnail_url || '/static/placeholder.svg'"
+                            :alt="record.title"
+                            class="w-full h-full object-cover"
+                            @error="$event.target.src='/static/placeholder.svg'">
+                        <div class="absolute inset-0 bg-black/0 group-hover:bg-black/40 transition-all duration-300 flex items-center justify-center">
+                            <span class="opacity-0 group-hover:opacity-100 bg-white/95 text-slate-900 px-4 py-2 rounded-xl text-sm font-medium transition-all duration-300 shadow-lg flex items-center gap-2">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+                                </svg>
+                                查看详情
+                            </span>
+                        </div>
+                        <!-- Style Badge -->
+                        <span class="absolute top-3 right-3 px-2.5 py-1 rounded-lg text-xs font-medium"
+                            :class="{
+                                'bg-gradient-to-r from-slate-700 to-slate-600 text-white': record.style === 'apple',
+                                'bg-gradient-to-r from-blue-700 to-indigo-600 text-white': record.style === 'professional',
+                                'bg-white text-blue-900': record.style === 'mckinsey',
+                                'bg-gradient-to-r from-violet-700 to-purple-600 text-white': record.style === 'jiazi'
+                            }"
+                            x-text="getStyleLabel(record.style)">
+                        </span>
+                    </div>
+
+                    <!-- Info -->
+                    <div class="p-5">
+                        <h3 class="font-semibold text-lg line-clamp-2 mb-2" x-text="record.title || '未命名'"></h3>
+                        <div class="flex items-center justify-between text-sm">
+                            <span class="text-muted-400" x-text="formatRelativeTime(record.created_at)"></span>
+                            <span class="text-neon-cyan font-medium" x-text="`${record.slide_count || 0} 页`"></span>
+                        </div>
+                    </div>
+                </div>
+            </template>
+        </div>
+    </div>
+
+    <!-- Progress Steps (hidden when showing history or viewing history detail) -->
+    <div x-show="!showHistory && !viewingHistoryDetail" class="max-w-3xl mx-auto mb-8 sm:mb-10 relative z-10">
+        <div class="flex items-center justify-center">
+            <template x-for="(s, i) in [{name: '输入', icon: 'edit'}, {name: '分段', icon: 'scissors'}, {name: '编辑', icon: 'list'}, {name: '风格', icon: 'palette'}, {name: '生成', icon: 'sparkles'}]" :key="i">
+                <div class="flex items-center">
+                    <div class="flex flex-col items-center">
+                        <div :class="getStepClass(i)"
+                            class="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl flex items-center justify-center transition-all duration-300">
+                            <!-- Check icon for completed -->
+                            <svg x-show="isStepCompleted(i)" class="w-5 h-5 sm:w-6 sm:h-6" fill="currentColor" viewBox="0 0 20 20">
+                                <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/>
+                            </svg>
+                            <!-- Step icons -->
+                            <template x-if="!isStepCompleted(i)">
+                                <svg x-show="s.icon === 'edit'" class="w-5 h-5 sm:w-6 sm:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+                                </svg>
+                            </template>
+                            <template x-if="!isStepCompleted(i)">
+                                <svg x-show="s.icon === 'scissors'" class="w-5 h-5 sm:w-6 sm:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.121 14.121L19 19m-7-7l7-7m-7 7l-2.879 2.879M12 12L9.121 9.121m0 5.758a3 3 0 10-4.243 4.243 3 3 0 004.243-4.243zm0-5.758a3 3 0 10-4.243-4.243 3 3 0 004.243 4.243z"/>
+                                </svg>
+                            </template>
+                            <template x-if="!isStepCompleted(i)">
+                                <svg x-show="s.icon === 'list'" class="w-5 h-5 sm:w-6 sm:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 10h16M4 14h16M4 18h16"/>
+                                </svg>
+                            </template>
+                            <template x-if="!isStepCompleted(i)">
+                                <svg x-show="s.icon === 'palette'" class="w-5 h-5 sm:w-6 sm:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01"/>
+                                </svg>
+                            </template>
+                            <template x-if="!isStepCompleted(i)">
+                                <svg x-show="s.icon === 'sparkles'" class="w-5 h-5 sm:w-6 sm:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"/>
+                                </svg>
+                            </template>
+                        </div>
+                        <span class="mt-2 text-xs sm:text-sm font-medium whitespace-nowrap transition-colors"
+                            :class="currentStepIndex >= i ? 'text-neon-cyan' : 'text-muted-400'" x-text="s.name"></span>
+                    </div>
+                    <div x-show="i < 4" class="w-6 sm:w-12 h-0.5 mx-1 sm:mx-2 mt-[-20px] rounded-full transition-colors duration-300"
+                        :class="currentStepIndex > i ? 'bg-gradient-to-r from-neon-cyan to-neon-violet' : 'bg-muted-500'"></div>
+                </div>
+            </template>
+        </div>
+    </div>
+
+    <!-- Step 1: Input -->
+    <div x-show="step === 'input' && !showHistory"
+        x-transition:enter="transition ease-out duration-300"
+        x-transition:enter-start="opacity-0 translate-y-6"
+        x-transition:enter-end="opacity-100 translate-y-0"
+        class="max-w-3xl mx-auto relative z-10">
+
+        <div class="glass-card-static rounded-3xl overflow-hidden">
+            <!-- Header -->
+            <div class="bg-gradient-to-r from-neon-cyan/20 to-neon-violet/20 px-6 sm:px-8 py-5 sm:py-6 border-b border-white/5">
+                <h2 class="text-xl sm:text-2xl font-display font-bold">输入内容</h2>
+                <p class="text-muted-300 text-sm sm:text-base mt-1">粘贴文章内容，AI 将自动提取章节</p>
+            </div>
+
+            <div class="p-6 sm:p-8">
+                <!-- Content Type -->
+                <div class="mb-6">
+                    <label class="block text-sm font-medium text-muted-200 mb-3">内容类型</label>
+                    <div class="grid grid-cols-2 gap-3">
+                        <label class="cursor-pointer group">
+                            <input type="radio" x-model="contentType" value="report" class="sr-only peer">
+                            <div class="p-4 rounded-2xl glass-card peer-checked:border-neon-cyan peer-checked:border-2 transition-all duration-200 card-hover">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-10 h-10 rounded-xl bg-neon-cyan/10 flex items-center justify-center transition-colors">
+                                        <svg class="w-5 h-5 text-neon-cyan" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                                        </svg>
+                                    </div>
+                                    <div>
+                                        <div class="font-semibold">报告/文章</div>
+                                        <div class="text-xs text-muted-400">新闻、研究报告</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </label>
+                        <label class="cursor-pointer group">
+                            <input type="radio" x-model="contentType" value="dialogue" class="sr-only peer">
+                            <div class="p-4 rounded-2xl glass-card peer-checked:border-neon-violet peer-checked:border-2 transition-all duration-200 card-hover">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-10 h-10 rounded-xl bg-neon-violet/10 flex items-center justify-center transition-colors">
+                                        <svg class="w-5 h-5 text-neon-violet" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"/>
+                                        </svg>
+                                    </div>
+                                    <div>
+                                        <div class="font-semibold">访谈/播客</div>
+                                        <div class="text-xs text-muted-400">对话、问答</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Text Input -->
+                <div class="relative">
+                    <textarea x-model="content"
+                        :placeholder="contentType === 'dialogue' ? '粘贴访谈/播客/Q&A对话内容...' : '粘贴文章内容...'"
+                        class="input-dark w-full h-48 sm:h-64 resize-none"
+                    ></textarea>
+                    <div class="absolute bottom-3 right-4 text-xs text-muted-400 font-medium" x-text="content.length.toLocaleString() + ' 字'"></div>
+                </div>
+
+                <!-- Submit Buttons -->
+                <div class="mt-8 flex gap-4">
+                    <button @click="parseArticle()"
+                        :disabled="!content || loading"
+                        class="flex-1 py-4 btn-primary flex items-center justify-center gap-3">
+                        <span x-show="!loading" class="flex items-center gap-2">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                            </svg>
+                            自动分段
+                        </span>
+                        <span x-show="loading" class="flex items-center gap-3">
+                            <svg class="animate-spin w-5 h-5" fill="none" viewBox="0 0 24 24">
+                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                            </svg>
+                            AI 正在分段...
+                        </span>
+                    </button>
+                    <button @click="startManualSegment()"
+                        :disabled="!content || loading"
+                        class="flex-1 py-4 btn-secondary flex items-center justify-center gap-3">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/>
+                        </svg>
+                        手动分段
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Step 2: Segment Text -->
+    <div x-show="step === 'segment' && !showHistory"
+        x-transition:enter="transition ease-out duration-300"
+        x-transition:enter-start="opacity-0 translate-y-6"
+        x-transition:enter-end="opacity-100 translate-y-0"
+        class="max-w-4xl mx-auto relative z-10">
+
+        <div class="glass-card-static rounded-3xl overflow-hidden">
+            <!-- Header -->
+            <div class="bg-gradient-to-r from-neon-cyan/20 to-neon-violet/20 px-6 sm:px-8 py-5 sm:py-6 border-b border-white/5">
+                <div class="flex justify-between items-center">
+                    <div>
+                        <h2 class="text-xl sm:text-2xl font-display font-bold" x-text="articleTitle"></h2>
+                        <p class="text-muted-300 text-sm mt-1">点击行间添加或删除分段线，每段将生成一页 PPT</p>
+                    </div>
+                    <button @click="step = 'input'"
+                        class="flex items-center gap-2 btn-ghost text-sm px-4 py-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+                        </svg>
+                        <span class="hidden sm:inline">返回</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="p-6 sm:p-8">
+                <!-- Original Text with Segment Lines -->
+                <div class="bg-canvas-100 rounded-2xl p-4">
+                    <template x-for="(line, lineIndex) in textLines" :key="lineIndex">
+                        <div>
+                            <!-- Text Line with Line Number -->
+                            <div class="py-1.5 px-3 text-sm leading-relaxed text-muted-100 hover:bg-white/5 rounded transition-colors flex">
+                                <span class="text-muted-300 w-10 flex-shrink-0 select-none" x-text="'[' + (lineIndex + 1) + ']'"></span>
+                                <span x-text="line"></span>
+                            </div>
+
+                            <!-- Divider Area (between lines) -->
+                            <div x-show="lineIndex < textLines.length - 1"
+                                class="relative group py-0.5 cursor-pointer"
+                                @click="toggleSegment(lineIndex)">
+
+                                <!-- Existing Segment Divider -->
+                                <div x-show="segmentPositions.includes(lineIndex)"
+                                    class="flex items-center gap-2">
+                                    <div class="flex-1 h-0.5 bg-gradient-to-r from-neon-violet to-neon-cyan rounded-full"></div>
+                                    <span class="px-2 py-0.5 text-xs font-medium bg-gradient-to-r from-neon-violet to-neon-cyan text-white rounded-full flex items-center gap-1">
+                                        <span x-text="getSegmentNumber(lineIndex)"></span>
+                                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                                        </svg>
+                                    </span>
+                                    <div class="flex-1 h-0.5 bg-gradient-to-r from-neon-cyan to-neon-violet rounded-full"></div>
+                                </div>
+
+                                <!-- Hover Add Segment -->
+                                <div x-show="!segmentPositions.includes(lineIndex)"
+                                    class="flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                                    <div class="flex-1 h-px bg-gradient-to-r from-transparent via-neon-cyan/50 to-transparent"></div>
+                                    <span class="px-2 py-0.5 text-xs text-neon-cyan/70">
+                                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/>
+                                        </svg>
+                                    </span>
+                                    <div class="flex-1 h-px bg-gradient-to-r from-transparent via-neon-cyan/50 to-transparent"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </template>
+                </div>
+
+                <!-- Segment Summary -->
+                <div class="mt-6 p-4 rounded-2xl bg-gradient-to-br from-neon-cyan/10 to-neon-violet/10 border border-neon-cyan/20">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-neon-cyan to-neon-violet flex items-center justify-center">
+                                <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.121 14.121L19 19m-7-7l7-7m-7 7l-2.879 2.879M12 12L9.121 9.121m0 5.758a3 3 0 10-4.243 4.243 3 3 0 004.243-4.243zm0-5.758a3 3 0 10-4.243-4.243 3 3 0 004.243 4.243z"/>
+                                </svg>
+                            </div>
+                            <div>
+                                <div class="text-sm text-muted-300">当前分段</div>
+                                <div class="text-xl font-bold text-white"><span x-text="segmentPositions.length + 1"></span> 个章节</div>
+                                <div x-show="llmSections.length > 0" class="text-xs text-muted-400">
+                                    AI 建议 <span x-text="llmSections.length"></span> 个
+                                </div>
+                            </div>
+                        </div>
+                        <div class="text-right">
+                            <div class="text-sm text-muted-300">将生成</div>
+                            <div class="text-xl font-bold gradient-text"><span x-text="segmentPositions.length + 2"></span> 页 PPT</div>
+                            <div class="text-xs text-muted-400">含封面</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Actions -->
+                <div class="mt-4 flex flex-wrap gap-2">
+                    <button @click="clearAllSegments()"
+                        x-show="segmentPositions.length > 0"
+                        class="btn-ghost text-sm px-4 py-2 flex items-center gap-2 text-red-400 hover:text-red-300">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                        </svg>
+                        清除分段
+                    </button>
+                    <button @click="showPromptEditor = true"
+                        class="btn-ghost text-sm px-4 py-2 flex items-center gap-2 text-neon-violet hover:text-neon-violet/80">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+                        </svg>
+                        <span x-text="customExtractionPrompt ? '已自定义 Prompt' : '自定义 Prompt'"></span>
+                    </button>
+                </div>
+
+                <!-- Continue Button -->
+                <button @click="applySegments()"
+                    :disabled="loading || textLines.length === 0"
+                    class="mt-6 w-full py-4 btn-primary flex items-center justify-center gap-3 disabled:opacity-50 disabled:cursor-not-allowed">
+                    <template x-if="loading">
+                        <svg class="animate-spin w-5 h-5" fill="none" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                        </svg>
+                    </template>
+                    <template x-if="!loading">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/>
+                        </svg>
+                    </template>
+                    <span x-text="loading ? 'AI 正在提取内容...' : '下一步：AI 提取内容'"></span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Step 3: Edit Sections -->
+    <div x-show="step === 'review' && !showHistory"
+        x-transition:enter="transition ease-out duration-300"
+        x-transition:enter-start="opacity-0 translate-y-6"
+        x-transition:enter-end="opacity-100 translate-y-0"
+        class="max-w-6xl mx-auto relative z-10">
+
+        <div class="glass-card-static rounded-3xl overflow-hidden">
+            <!-- Header -->
+            <div class="bg-gradient-to-r from-neon-cyan/20 to-neon-violet/20 px-6 sm:px-8 py-5 sm:py-6 border-b border-white/5">
+                <div class="flex justify-between items-center">
+                    <div class="min-w-0 flex-1 mr-4">
+                        <h2 class="text-xl sm:text-2xl font-display font-bold">编辑章节内容</h2>
+                        <p class="text-muted-400 text-xs mt-1" x-text="`封面 + ${sections.length} 个章节`"></p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button @click="copyJson()"
+                            class="btn-ghost text-sm px-3 py-2 flex items-center gap-2">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+                            </svg>
+                            <span class="hidden sm:inline">复制 JSON</span>
+                        </button>
+                        <button @click="step = 'segment'"
+                            class="flex items-center gap-2 btn-ghost text-sm px-3 py-2">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+                            </svg>
+                            <span class="hidden sm:inline">返回</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="p-6 sm:p-8 space-y-6">
+                <!-- Cover Page Card -->
+                <div x-show="showCover" class="bg-gradient-to-br from-neon-cyan/10 to-neon-violet/10 border-2 border-neon-cyan/30 rounded-2xl p-5">
+                    <div class="flex items-center justify-between mb-4">
+                        <span class="px-2.5 py-1 text-xs font-semibold bg-gradient-to-r from-neon-cyan to-neon-violet text-white rounded-lg">
+                            封面页
+                        </span>
+                        <button @click="showCover = false"
+                            class="p-1.5 text-muted-400 hover:text-red-400 hover:bg-red-500/10 rounded-lg transition-all"
+                            title="删除封面页">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                            </svg>
+                        </button>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-medium text-muted-400 mb-1">标题</label>
+                            <input type="text" x-model="articleTitle"
+                                class="input-dark w-full text-sm font-semibold"
+                                placeholder="演示标题">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-muted-400 mb-1">副标题</label>
+                            <input type="text" x-model="articleSubtitle"
+                                class="input-dark w-full text-sm"
+                                placeholder="输入副标题...">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-muted-400 mb-1">日期</label>
+                            <input type="text" x-model="coverDate"
+                                class="input-dark w-full text-sm"
+                                placeholder="留空或输入日期...">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-muted-400 mb-1">作者</label>
+                            <input type="text" x-model="coverAuthor"
+                                class="input-dark w-full text-sm"
+                                placeholder="留空或输入作者...">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Restore Cover Button (when deleted) -->
+                <button x-show="!showCover" @click="showCover = true"
+                    class="w-full py-3 border-2 border-dashed border-neon-cyan/30 rounded-2xl text-neon-cyan hover:bg-neon-cyan/10 transition-all flex items-center justify-center gap-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/>
+                    </svg>
+                    添加封面页
+                </button>
+
+                <!-- Section Cards -->
+                <template x-for="(section, index) in sections" :key="index">
+                    <div class="glass-card rounded-2xl overflow-hidden">
+                        <!-- Section Header -->
+                        <div class="px-5 py-3 bg-white/5 border-b border-white/5 flex items-center justify-between">
+                            <span class="px-2.5 py-1 text-xs font-semibold bg-gradient-to-r from-neon-orange to-neon-pink text-white rounded-lg">
+                                第 <span x-text="index + 1"></span> 章
+                            </span>
+                            <button @click="sections.splice(index, 1)"
+                                class="p-1.5 text-muted-400 hover:text-red-400 hover:bg-red-500/10 rounded-lg transition-all">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                                </svg>
+                            </button>
+                        </div>
+                        <!-- Two Column Content -->
+                        <div class="grid grid-cols-1 lg:grid-cols-2 divide-y lg:divide-y-0 lg:divide-x divide-white/5">
+                            <!-- Left: Original Text -->
+                            <div class="p-5">
+                                <h4 class="text-xs font-medium text-muted-400 mb-2 flex items-center gap-2">
+                                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                                    </svg>
+                                    原文
+                                    <span class="text-neon-cyan" x-text="'[' + (section.start_para || '?') + '-' + (section.end_para || '?') + ']'"></span>
+                                </h4>
+                                <div class="text-sm text-muted-200 whitespace-pre-wrap leading-relaxed max-h-96 overflow-y-auto" x-text="section.full_content || '（无原文）'"></div>
+                            </div>
+                            <!-- Right: Processed Content -->
+                            <div class="p-5 bg-white/[0.02]">
+                                <h4 class="text-xs font-medium text-muted-400 mb-2 flex items-center gap-1">
+                                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/>
+                                    </svg>
+                                    AI 提取
+                                </h4>
+                                <div class="space-y-3">
+                                    <!-- 标题 -->
+                                    <div>
+                                        <label class="block text-xs text-muted-500 mb-1">标题</label>
+                                        <input type="text" x-model="section.title"
+                                            class="input-dark w-full text-sm font-medium"
+                                            placeholder="章节标题">
+                                    </div>
+                                    <!-- 摘要 -->
+                                    <div>
+                                        <label class="block text-xs text-muted-500 mb-1">摘要</label>
+                                        <textarea x-model="section.summary" rows="2"
+                                            class="input-dark w-full text-sm resize-none"
+                                            placeholder="章节摘要（2-3句话概括核心内容）"></textarea>
+                                    </div>
+                                    <!-- 背景 -->
+                                    <div>
+                                        <label class="block text-xs text-muted-500 mb-1">背景</label>
+                                        <input type="text" x-model="section.context"
+                                            class="input-dark w-full text-sm"
+                                            placeholder="背景说明（1-2句话）">
+                                    </div>
+                                    <!-- 要点 -->
+                                    <div>
+                                        <label class="block text-xs text-muted-500 mb-1">• 要点 (<span x-text="section.key_points?.length || 0"></span>)</label>
+                                        <template x-for="(point, pi) in section.key_points" :key="pi">
+                                            <div class="flex items-center gap-2 mb-1.5">
+                                                <span class="w-1.5 h-1.5 rounded-full bg-neon-cyan flex-shrink-0"></span>
+                                                <input type="text" x-model="section.key_points[pi]"
+                                                    class="input-dark flex-1 text-sm"
+                                                    placeholder="要点内容">
+                                                <button @click="section.key_points.splice(pi, 1)"
+                                                    class="p-1 text-muted-500 hover:text-red-400 rounded">
+                                                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                                                    </svg>
+                                                </button>
+                                            </div>
+                                        </template>
+                                        <button @click="section.key_points = section.key_points || []; section.key_points.push('')"
+                                            class="text-xs text-neon-cyan hover:text-neon-cyan/80 flex items-center gap-1 mt-1">
+                                            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/>
+                                            </svg>
+                                            添加要点
+                                        </button>
+                                    </div>
+                                    <!-- 数据亮点 -->
+                                    <div>
+                                        <label class="block text-xs text-muted-500 mb-1">📊 数据亮点 (<span x-text="section.data_highlights?.length || 0"></span>)</label>
+                                        <template x-for="(data, di) in section.data_highlights" :key="di">
+                                            <div class="flex items-center gap-2 mb-1">
+                                                <span class="text-neon-orange">📊</span>
+                                                <input type="text" x-model="section.data_highlights[di]"
+                                                    class="input-dark flex-1 text-sm" placeholder="如：市场规模500亿">
+                                                <button @click="section.data_highlights.splice(di, 1)"
+                                                    class="p-1 text-muted-500 hover:text-red-400 rounded">
+                                                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                                                    </svg>
+                                                </button>
+                                            </div>
+                                        </template>
+                                        <button @click="section.data_highlights = section.data_highlights || []; section.data_highlights.push('')"
+                                            class="text-xs text-neon-orange hover:text-neon-orange/80 flex items-center gap-1 mt-1">
+                                            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/>
+                                            </svg>
+                                            添加数据
+                                        </button>
+                                    </div>
+                                    <!-- 引用 -->
+                                    <div>
+                                        <label class="block text-xs text-muted-500 mb-1">💬 引用观点 (<span x-text="section.quotes?.length || 0"></span>)</label>
+                                        <template x-for="(quote, qi) in section.quotes" :key="qi">
+                                            <div class="flex items-center gap-2 mb-1">
+                                                <span class="text-neon-violet">💬</span>
+                                                <input type="text" x-model="section.quotes[qi]"
+                                                    class="input-dark flex-1 text-sm italic" placeholder="人物观点或引语">
+                                                <button @click="section.quotes.splice(qi, 1)"
+                                                    class="p-1 text-muted-500 hover:text-red-400 rounded">
+                                                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                                                    </svg>
+                                                </button>
+                                            </div>
+                                        </template>
+                                        <button @click="section.quotes = section.quotes || []; section.quotes.push('')"
+                                            class="text-xs text-neon-violet hover:text-neon-violet/80 flex items-center gap-1 mt-1">
+                                            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/>
+                                            </svg>
+                                            添加引用
+                                        </button>
+                                    </div>
+                                    <!-- 案例 -->
+                                    <div>
+                                        <label class="block text-xs text-muted-500 mb-1">📝 案例 (<span x-text="section.examples?.length || 0"></span>)</label>
+                                        <template x-for="(example, ei) in section.examples" :key="ei">
+                                            <div class="flex items-center gap-2 mb-1">
+                                                <span class="text-green-400">→</span>
+                                                <input type="text" x-model="section.examples[ei]"
+                                                    class="input-dark flex-1 text-sm" placeholder="具体案例或应用场景">
+                                                <button @click="section.examples.splice(ei, 1)"
+                                                    class="p-1 text-muted-500 hover:text-red-400 rounded">
+                                                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                                                    </svg>
+                                                </button>
+                                            </div>
+                                        </template>
+                                        <button @click="section.examples = section.examples || []; section.examples.push('')"
+                                            class="text-xs text-green-400 hover:text-green-300 flex items-center gap-1 mt-1">
+                                            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/>
+                                            </svg>
+                                            添加案例
+                                        </button>
+                                    </div>
+                                    <!-- 技术细节 -->
+                                    <div>
+                                        <label class="block text-xs text-muted-500 mb-1">🔧 技术细节 (<span x-text="section.technical_details?.length || 0"></span>)</label>
+                                        <template x-for="(tech, ti) in section.technical_details" :key="ti">
+                                            <div class="flex items-center gap-2 mb-1">
+                                                <span class="text-blue-400">🔧</span>
+                                                <input type="text" x-model="section.technical_details[ti]"
+                                                    class="input-dark flex-1 text-sm" placeholder="技术术语或方法论">
+                                                <button @click="section.technical_details.splice(ti, 1)"
+                                                    class="p-1 text-muted-500 hover:text-red-400 rounded">
+                                                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                                                    </svg>
+                                                </button>
+                                            </div>
+                                        </template>
+                                        <button @click="section.technical_details = section.technical_details || []; section.technical_details.push('')"
+                                            class="text-xs text-blue-400 hover:text-blue-300 flex items-center gap-1 mt-1">
+                                            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/>
+                                            </svg>
+                                            添加技术细节
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </template>
+
+                <!-- Continue Button -->
+                <button @click="step = 'style'; window.scrollTo({ top: 0, behavior: 'smooth' })"
+                    :disabled="sections.length === 0"
+                    class="w-full py-4 btn-primary">
+                    下一步：选择风格
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Step 3: Select Style -->
+    <div x-show="step === 'style' && !showHistory"
+        x-transition:enter="transition ease-out duration-300"
+        x-transition:enter-start="opacity-0 translate-y-6"
+        x-transition:enter-end="opacity-100 translate-y-0"
+        class="max-w-4xl mx-auto relative z-10">
+
+        <div class="glass-card-static rounded-3xl overflow-hidden">
+            <!-- Header -->
+            <div class="bg-gradient-to-r from-neon-cyan/20 to-neon-violet/20 px-6 sm:px-8 py-5 sm:py-6 border-b border-white/5">
+                <div class="flex justify-between items-center">
+                    <div>
+                        <h2 class="text-xl sm:text-2xl font-display font-bold">选择风格</h2>
+                        <p class="text-muted-300 text-sm mt-1">选择视觉风格和输出比例</p>
+                    </div>
+                    <button @click="step = 'review'" class="btn-ghost text-sm px-4 py-2 flex items-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+                        </svg>
+                        <span class="hidden sm:inline">返回</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="p-6 sm:p-8">
+                <!-- Style Selection -->
+                <div class="mb-8">
+                    <h3 class="font-semibold mb-4">视觉风格</h3>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                        <button @click="style = 'apple'"
+                            :class="style === 'apple' ? 'ring-2 ring-neon-cyan border-neon-cyan' : 'border-white/10 hover:border-white/20'"
+                            class="border-2 rounded-2xl p-4 text-left transition-all duration-200 card-hover cursor-pointer glass-card">
+                            <div class="w-full aspect-video bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 rounded-xl mb-3 flex items-center justify-center relative overflow-hidden">
+                                <div class="absolute inset-0 bg-gradient-to-br from-white/10 to-transparent"></div>
+                                <span class="text-white text-xs sm:text-sm font-semibold relative">Apple</span>
+                            </div>
+                            <div class="font-semibold">Apple</div>
+                            <div class="text-xs text-muted-400 mt-1 hidden sm:block">极简美学、渐变背景</div>
+                        </button>
+                        <button @click="style = 'professional'"
+                            :class="style === 'professional' ? 'ring-2 ring-neon-cyan border-neon-cyan' : 'border-white/10 hover:border-white/20'"
+                            class="border-2 rounded-2xl p-4 text-left transition-all duration-200 card-hover cursor-pointer glass-card">
+                            <div class="w-full aspect-video bg-gradient-to-br from-blue-900 via-blue-800 to-indigo-900 rounded-xl mb-3 flex items-center justify-center relative overflow-hidden">
+                                <div class="absolute inset-0 bg-gradient-to-br from-white/10 to-transparent"></div>
+                                <span class="text-white text-xs sm:text-sm font-semibold relative">Professional</span>
+                            </div>
+                            <div class="font-semibold">专业</div>
+                            <div class="text-xs text-muted-400 mt-1 hidden sm:block">蓝色系、Hero标题</div>
+                        </button>
+                        <button @click="style = 'mckinsey'"
+                            :class="style === 'mckinsey' ? 'ring-2 ring-neon-cyan border-neon-cyan' : 'border-white/10 hover:border-white/20'"
+                            class="border-2 rounded-2xl p-4 text-left transition-all duration-200 card-hover cursor-pointer glass-card">
+                            <div class="w-full aspect-video bg-white rounded-xl mb-3 flex items-center justify-center">
+                                <span class="text-blue-900 text-xs sm:text-sm font-semibold">McKinsey</span>
+                            </div>
+                            <div class="font-semibold">咨询</div>
+                            <div class="text-xs text-muted-400 mt-1 hidden sm:block">白底、结论导向</div>
+                        </button>
+                        <button @click="style = 'jiazi'"
+                            :class="style === 'jiazi' ? 'ring-2 ring-neon-cyan border-neon-cyan' : 'border-white/10 hover:border-white/20'"
+                            class="border-2 rounded-2xl p-4 text-left transition-all duration-200 card-hover cursor-pointer glass-card">
+                            <div class="w-full aspect-video bg-gradient-to-br from-violet-900 via-purple-800 to-violet-900 rounded-xl mb-3 flex items-center justify-center relative overflow-hidden">
+                                <div class="absolute inset-0 bg-gradient-to-br from-white/10 to-transparent"></div>
+                                <span class="text-white text-xs sm:text-sm font-semibold relative">研究院</span>
+                            </div>
+                            <div class="font-semibold">研究院</div>
+                            <div class="text-xs text-muted-400 mt-1 hidden sm:block">紫色系、高密度</div>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Aspect Ratio Selection -->
+                <div class="mb-8">
+                    <h3 class="font-semibold mb-4">输出比例</h3>
+                    <div class="grid grid-cols-2 gap-4">
+                        <label class="cursor-pointer group">
+                            <input type="checkbox" x-model="aspectRatios" value="16:9" class="sr-only peer">
+                            <div class="p-5 rounded-2xl glass-card peer-checked:border-2 peer-checked:border-neon-cyan transition-all duration-200 card-hover">
+                                <div class="flex items-center gap-4">
+                                    <div class="w-16 h-9 bg-white/10 rounded-lg flex items-center justify-center text-xs font-medium text-muted-300 flex-shrink-0">16:9</div>
+                                    <div>
+                                        <div class="font-semibold">电脑端</div>
+                                        <div class="text-xs text-muted-400">演示 / 投影</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </label>
+                        <label class="cursor-pointer group">
+                            <input type="checkbox" x-model="aspectRatios" value="9:16" class="sr-only peer">
+                            <div class="p-5 rounded-2xl glass-card peer-checked:border-2 peer-checked:border-neon-cyan transition-all duration-200 card-hover">
+                                <div class="flex items-center gap-4">
+                                    <div class="w-9 h-16 bg-white/10 rounded-lg flex items-center justify-center text-xs font-medium text-muted-300 flex-shrink-0">9:16</div>
+                                    <div>
+                                        <div class="font-semibold">手机端</div>
+                                        <div class="text-xs text-muted-400">小红书 / 抖音</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Gemini Prompt Editor Button -->
+                <div class="mb-6 flex justify-end">
+                    <button @click="loadGeminiPrompts(); showGeminiPromptEditor = true"
+                        class="btn-ghost text-sm px-4 py-2 flex items-center gap-2 text-neon-violet hover:text-neon-violet/80">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+                        </svg>
+                        <span x-text="(customTitlePrompt || customContentPrompt) ? '已自定义 Gemini Prompt' : '自定义 Gemini Prompt'"></span>
+                    </button>
+                </div>
+
+                <!-- Cost Summary -->
+                <div class="p-5 rounded-2xl bg-gradient-to-br from-neon-cyan/10 to-neon-violet/10 border border-neon-cyan/20 mb-8">
+                    <div class="flex justify-between items-center">
+                        <div>
+                            <div class="text-sm text-muted-300">将生成</div>
+                            <div class="text-2xl font-bold" x-text="`${(showCover ? sections.length + 1 : sections.length) * aspectRatios.length} 张图片`"></div>
+                            <div class="text-xs text-muted-400" x-text="`${showCover ? sections.length + 1 : sections.length} 页 × ${aspectRatios.length} 比例`"></div>
+                        </div>
+                        <div class="text-right">
+                            <div class="text-sm text-muted-300">消耗额度</div>
+                            <div class="text-3xl font-bold gradient-text" x-text="`${showCover ? sections.length + 1 : sections.length} 张`"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Generate Button -->
+                <button @click="startGeneration()"
+                    :disabled="aspectRatios.length === 0 || loading"
+                    class="w-full py-4 btn-primary flex items-center justify-center gap-3">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                    </svg>
+                    开始生成
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Step 4: Generation Progress (with real-time results) -->
+    <div x-show="step === 'generating' && !showHistory"
+        x-transition:enter="transition ease-out duration-300"
+        x-transition:enter-start="opacity-0 translate-y-6"
+        x-transition:enter-end="opacity-100 translate-y-0"
+        class="max-w-6xl mx-auto relative z-10">
+
+        <!-- Progress Header with Circle -->
+        <div class="glass-card-static rounded-3xl p-6 sm:p-8 mb-6">
+            <div class="flex flex-col sm:flex-row items-center gap-6">
+                <!-- Circular Progress -->
+                <div class="relative w-24 h-24 sm:w-28 sm:h-28 flex-shrink-0">
+                    <svg class="w-full h-full transform -rotate-90">
+                        <circle cx="50%" cy="50%" r="45%" fill="none" stroke="rgba(255,255,255,0.05)" stroke-width="8"/>
+                        <circle cx="50%" cy="50%" r="45%" fill="none" stroke="url(#progressGradient)" stroke-width="8"
+                            stroke-linecap="round"
+                            :stroke-dasharray="`${progress * 283} 283`"
+                            class="transition-all duration-500"/>
+                        <defs>
+                            <linearGradient id="progressGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                                <stop offset="0%" stop-color="#00FFFF"/>
+                                <stop offset="100%" stop-color="#8B5CF6"/>
+                            </linearGradient>
+                        </defs>
+                    </svg>
+                    <div class="absolute inset-0 flex flex-col items-center justify-center">
+                        <span class="text-2xl font-bold gradient-text" x-text="`${Math.round(progress * 100)}%`"></span>
+                        <span class="text-xs text-muted-400">生成中</span>
+                    </div>
+                </div>
+
+                <!-- Progress Info -->
+                <div class="flex-1 text-center sm:text-left">
+                    <h2 class="text-xl sm:text-2xl font-display font-bold truncate" x-text="articleTitle"></h2>
+                    <p class="text-muted-300 mt-1" x-text="currentStep || 'AI 正在绘制精美的 PPT...'"></p>
+                    <p class="text-sm text-muted-400 mt-2">
+                        已完成 <span class="text-neon-cyan font-semibold" x-text="generatedSlides.length"></span> /
+                        <span x-text="totalSlidesToGenerate"></span> 张
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Ratio Tabs (during generation) -->
+        <div class="flex gap-3 mb-6" x-show="generatedSlides.length > 0">
+            <button @click="viewRatio = '16:9'" x-show="aspectRatios.includes('16:9')"
+                :class="viewRatio === '16:9' ? 'bg-gradient-to-r from-neon-cyan to-neon-violet text-white neon-glow-cyan' : 'glass-card text-muted-300'"
+                class="px-5 py-2.5 rounded-xl font-medium transition-all duration-200 flex items-center gap-2 cursor-pointer">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
+                </svg>
+                16:9 电脑
+            </button>
+            <button @click="viewRatio = '9:16'" x-show="aspectRatios.includes('9:16')"
+                :class="viewRatio === '9:16' ? 'bg-gradient-to-r from-neon-cyan to-neon-violet text-white neon-glow-cyan' : 'glass-card text-muted-300'"
+                class="px-5 py-2.5 rounded-xl font-medium transition-all duration-200 flex items-center gap-2 cursor-pointer">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"/>
+                </svg>
+                9:16 手机
+            </button>
+        </div>
+
+        <!-- Slides Grid with Placeholders -->
+        <div class="grid gap-4"
+            :class="viewRatio === '16:9' ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4'">
+            <template x-for="(item, index) in getGeneratingSlots()" :key="index">
+                <div class="glass-card rounded-2xl overflow-hidden group"
+                    :class="item.generated ? 'card-hover' : ''">
+                    <!-- Generated Slide -->
+                    <template x-if="item.generated">
+                        <div>
+                            <div class="relative">
+                                <img :src="item.slide.image_url" :alt="item.slide.section_title"
+                                    class="w-full h-auto cursor-pointer"
+                                    @click="openPreview(item.slide)">
+                                <div class="absolute inset-0 bg-black/0 group-hover:bg-black/30 transition-all duration-300 flex items-center justify-center pointer-events-none">
+                                    <span class="opacity-0 group-hover:opacity-100 bg-white/95 text-slate-900 px-4 py-2 rounded-xl text-sm font-medium transition-all duration-300 shadow-lg">
+                                        点击预览
+                                    </span>
+                                </div>
+                                <span class="absolute top-3 left-3 bg-neon-green/80 text-white text-xs font-medium px-2.5 py-1 rounded-lg flex items-center gap-1">
+                                    <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
+                                        <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/>
+                                    </svg>
+                                    <span x-text="index + 1"></span>
+                                </span>
+                            </div>
+                            <div class="p-4">
+                                <p class="font-medium truncate" x-text="item.slide.section_title"></p>
+                                <a :href="item.slide.image_url" download
+                                    class="text-sm text-neon-cyan hover:underline flex items-center gap-1.5 mt-2 font-medium cursor-pointer">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                                    </svg>
+                                    下载
+                                </a>
+                            </div>
+                        </div>
+                    </template>
+
+                    <!-- Placeholder (not yet generated) -->
+                    <template x-if="!item.generated">
+                        <div>
+                            <div class="relative bg-canvas-100"
+                                :class="viewRatio === '16:9' ? 'aspect-video' : 'aspect-[9/16]'">
+                                <div class="absolute inset-0 flex flex-col items-center justify-center">
+                                    <template x-if="item.generating">
+                                        <div class="text-center">
+                                            <svg class="animate-spin w-8 h-8 text-neon-cyan mx-auto mb-2" fill="none" viewBox="0 0 24 24">
+                                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                                            </svg>
+                                            <span class="text-xs text-muted-400">生成中...</span>
+                                        </div>
+                                    </template>
+                                    <template x-if="!item.generating">
+                                        <div class="text-center">
+                                            <div class="w-12 h-12 rounded-xl bg-white/5 flex items-center justify-center mx-auto mb-2">
+                                                <svg class="w-6 h-6 text-muted-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                                                </svg>
+                                            </div>
+                                            <span class="text-xs text-muted-500">等待中</span>
+                                        </div>
+                                    </template>
+                                </div>
+                                <span class="absolute top-3 left-3 bg-muted-500/50 text-white text-xs font-medium px-2.5 py-1 rounded-lg" x-text="index + 1"></span>
+                            </div>
+                            <div class="p-4">
+                                <p class="font-medium truncate text-muted-500" x-text="item.title || `第 ${index + 1} 页`"></p>
+                                <span class="text-sm text-muted-500 mt-2 block">等待生成</span>
+                            </div>
+                        </div>
+                    </template>
+                </div>
+            </template>
+        </div>
+    </div>
+
+    <!-- Step 5: Results -->
+    <div x-show="step === 'results' && !showHistory"
+        x-transition:enter="transition ease-out duration-300"
+        x-transition:enter-start="opacity-0 translate-y-6"
+        x-transition:enter-end="opacity-100 translate-y-0"
+        class="max-w-6xl mx-auto relative z-10">
+
+        <!-- Header -->
+        <div class="glass-card-static rounded-3xl p-6 sm:p-8 mb-6">
+            <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
+                <div class="min-w-0">
+                    <h2 class="text-xl sm:text-2xl font-display font-bold truncate" x-text="articleTitle"></h2>
+                    <p class="text-muted-300 mt-1" x-text="`${slides.length} 张幻灯片`"></p>
+                </div>
+                <div class="flex gap-3">
+                    <!-- Back to history when viewing history detail -->
+                    <button x-show="viewingHistoryDetail" @click="backToHistory()" class="btn-ghost px-4 py-2.5 flex items-center justify-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+                        </svg>
+                        返回
+                    </button>
+                    <!-- New task button (hidden when viewing history) -->
+                    <button x-show="!viewingHistoryDetail" @click="resetApp()" class="btn-secondary px-5 py-2.5 flex items-center justify-center gap-2">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/>
+                        </svg>
+                        新建任务
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Generation Details (collapsible) -->
+        <div x-show="!viewingHistoryDetail" class="glass-card-static rounded-2xl p-4 mb-6">
+            <div class="flex items-center justify-between cursor-pointer" @click="showGenerationDetails = !showGenerationDetails">
+                <div class="flex items-center gap-3">
+                    <svg class="w-5 h-5 text-neon-cyan" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                    </svg>
+                    <span class="text-sm font-medium">生成详情</span>
+                </div>
+                <svg :class="showGenerationDetails ? 'rotate-180' : ''" class="w-4 h-4 text-muted-400 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                </svg>
+            </div>
+            <div x-show="showGenerationDetails" x-transition class="mt-4 pt-4 border-t border-white/10 grid grid-cols-2 sm:grid-cols-4 gap-4 text-sm">
+                <div>
+                    <div class="text-muted-400">风格</div>
+                    <div class="font-medium" x-text="getStyleLabel(style)"></div>
+                </div>
+                <div>
+                    <div class="text-muted-400">章节数</div>
+                    <div class="font-medium" x-text="sections.length"></div>
+                </div>
+                <div>
+                    <div class="text-muted-400">比例</div>
+                    <div class="font-medium" x-text="aspectRatios.join(', ')"></div>
+                </div>
+                <div>
+                    <div class="text-muted-400">封面</div>
+                    <div class="font-medium" x-text="showCover ? '是' : '否'"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Ratio Tabs -->
+        <div class="flex gap-3 mb-6">
+            <button @click="viewRatio = '16:9'" x-show="slides.some(s => s.aspect_ratio === '16:9')"
+                :class="viewRatio === '16:9' ? 'bg-gradient-to-r from-neon-cyan to-neon-violet text-white neon-glow-cyan' : 'glass-card text-muted-300'"
+                class="px-5 py-2.5 rounded-xl font-medium transition-all duration-200 flex items-center gap-2 cursor-pointer">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
+                </svg>
+                16:9 电脑
+            </button>
+            <button @click="viewRatio = '9:16'" x-show="slides.some(s => s.aspect_ratio === '9:16')"
+                :class="viewRatio === '9:16' ? 'bg-gradient-to-r from-neon-cyan to-neon-violet text-white neon-glow-cyan' : 'glass-card text-muted-300'"
+                class="px-5 py-2.5 rounded-xl font-medium transition-all duration-200 flex items-center gap-2 cursor-pointer">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"/>
+                </svg>
+                9:16 手机
+            </button>
+        </div>
+
+        <!-- Slides Gallery -->
+        <div class="grid gap-4"
+            :class="viewRatio === '16:9' ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4'">
+            <template x-for="(slide, index) in filteredSlides" :key="slide.image_url">
+                <div class="glass-card rounded-2xl overflow-hidden group card-hover">
+                    <div class="relative">
+                        <img :src="slide.image_url" :alt="slide.section_title"
+                            class="w-full h-auto cursor-pointer"
+                            @click="openPreview(slide)">
+                        <div class="absolute inset-0 bg-black/0 group-hover:bg-black/30 transition-all duration-300 flex items-center justify-center pointer-events-none">
+                            <span class="opacity-0 group-hover:opacity-100 bg-white/95 text-slate-900 px-4 py-2 rounded-xl text-sm font-medium transition-all duration-300 shadow-lg">
+                                点击预览
+                            </span>
+                        </div>
+                        <span class="absolute top-3 left-3 bg-black/60 text-white text-xs font-medium px-2.5 py-1 rounded-lg" x-text="index + 1"></span>
+                    </div>
+                    <div class="p-4">
+                        <p class="font-medium truncate" x-text="slide.section_title"></p>
+                        <div class="flex items-center justify-between mt-2">
+                            <a :href="slide.image_url" download
+                                class="text-sm text-neon-cyan hover:underline flex items-center gap-1.5 font-medium cursor-pointer">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                                </svg>
+                                下载
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </template>
+        </div>
+
+        <!-- Download Buttons -->
+        <div class="mt-8 flex flex-col sm:flex-row justify-center gap-4">
+            <button @click="downloadAll()" class="btn-primary px-8 py-4 flex items-center justify-center gap-3">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                </svg>
+                下载全部图片
+            </button>
+            <button @click="downloadPdf()" :disabled="pdfGenerating" class="btn-secondary px-8 py-4 flex items-center justify-center gap-3">
+                <svg x-show="!pdfGenerating" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"/>
+                </svg>
+                <svg x-show="pdfGenerating" class="animate-spin w-5 h-5" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+                <span x-text="pdfGenerating ? '生成PDF中...' : '下载 PDF'"></span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Image Preview Modal -->
+    <div x-show="previewImage"
+        x-transition:enter="transition ease-out duration-300"
+        x-transition:enter-start="opacity-0"
+        x-transition:enter-end="opacity-100"
+        x-transition:leave="transition ease-in duration-200"
+        class="fixed inset-0 bg-black/95 z-[60] flex items-center justify-center p-4"
+        @click.self="previewImage = null"
+        @keydown.escape.window="previewImage = null"
+        @keydown.left.window="previewImage && prevPreview()"
+        @keydown.right.window="previewImage && nextPreview()">
+        <!-- Close button -->
+        <button @click="previewImage = null"
+            class="absolute top-4 right-4 p-3 text-white/80 hover:text-white hover:bg-white/10 rounded-xl transition-colors z-10 cursor-pointer">
+            <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+            </svg>
+        </button>
+        <!-- Previous button -->
+        <button @click="prevPreview()"
+            class="absolute left-4 top-1/2 -translate-y-1/2 p-3 text-white/80 hover:text-white hover:bg-white/10 rounded-xl transition-colors z-10 cursor-pointer">
+            <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+            </svg>
+        </button>
+        <!-- Next button -->
+        <button @click="nextPreview()"
+            class="absolute right-4 top-1/2 -translate-y-1/2 p-3 text-white/80 hover:text-white hover:bg-white/10 rounded-xl transition-colors z-10 cursor-pointer">
+            <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+            </svg>
+        </button>
+        <!-- Image -->
+        <img :src="previewImage?.image_url" :alt="previewImage?.section_title"
+            class="max-w-full max-h-full object-contain rounded-2xl shadow-2xl"
+            x-transition:enter="transition ease-out duration-300"
+            x-transition:enter-start="opacity-0 scale-95"
+            x-transition:enter-end="opacity-100 scale-100">
+        <!-- Bottom bar: Title + Download -->
+        <div class="absolute bottom-4 left-4 right-4 flex items-center justify-between">
+            <div class="bg-black/60 backdrop-blur-sm px-4 py-2 rounded-xl">
+                <p class="text-white text-sm font-medium" x-text="previewImage?.section_title"></p>
+            </div>
+            <a :href="previewImage?.image_url" :download="`${articleTitle}_${previewImage?.section_index + 1}.png`"
+                class="bg-black/60 backdrop-blur-sm px-4 py-2 rounded-xl text-white/80 hover:text-white transition-colors cursor-pointer flex items-center gap-2">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                </svg>
+                <span class="text-sm font-medium">下载</span>
+            </a>
+        </div>
+    </div>
+
+    <!-- Prompt Editor Modal -->
+    <div x-show="showPromptEditor"
+        x-transition:enter="transition ease-out duration-300"
+        x-transition:enter-start="opacity-0"
+        x-transition:enter-end="opacity-100"
+        x-transition:leave="transition ease-in duration-200"
+        class="fixed inset-0 bg-black/80 z-[60] flex items-center justify-center p-4"
+        @click.self="showPromptEditor = false">
+        <div class="bg-canvas-100 rounded-2xl shadow-2xl w-full max-w-4xl max-h-[90vh] overflow-hidden flex flex-col"
+            x-transition:enter="transition ease-out duration-300"
+            x-transition:enter-start="opacity-0 scale-95"
+            x-transition:enter-end="opacity-100 scale-100">
+            <!-- Header -->
+            <div class="px-6 py-4 bg-gradient-to-r from-neon-violet/20 to-neon-cyan/20 border-b border-white/5 flex items-center justify-between">
+                <div>
+                    <h3 class="text-lg font-display font-bold">自定义内容提取 Prompt</h3>
+                    <p class="text-sm text-muted-400 mt-1">定制 AI 如何从文章段落中提取结构化内容</p>
+                </div>
+                <button @click="showPromptEditor = false"
+                    class="p-2 text-muted-400 hover:text-white hover:bg-white/10 rounded-lg transition-colors">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+            <!-- Content -->
+            <div class="p-6 flex-1 overflow-y-auto">
+                <div class="mb-4 flex gap-2">
+                    <button @click="customExtractionPrompt = defaultExtractionPrompt"
+                        class="btn-ghost text-sm px-4 py-2 flex items-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                        </svg>
+                        加载默认 Prompt
+                    </button>
+                    <button @click="customExtractionPrompt = ''"
+                        x-show="customExtractionPrompt"
+                        class="btn-ghost text-sm px-4 py-2 flex items-center gap-2 text-red-400 hover:text-red-300">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                        </svg>
+                        清除自定义
+                    </button>
+                </div>
+                <textarea x-model="customExtractionPrompt"
+                    :placeholder="defaultExtractionPrompt"
+                    rows="20"
+                    class="w-full input-dark text-sm font-mono resize-none leading-relaxed"></textarea>
+                <p class="text-xs text-muted-500 mt-2">
+                    提示：留空将使用默认 Prompt。自定义 Prompt 需要指导 AI 输出包含 title、key_points、data_highlights 等字段的 JSON。
+                </p>
+            </div>
+            <!-- Footer -->
+            <div class="px-6 py-4 bg-white/5 border-t border-white/5 flex justify-end gap-3">
+                <button @click="showPromptEditor = false"
+                    class="btn-ghost px-6 py-2">
+                    取消
+                </button>
+                <button @click="showPromptEditor = false"
+                    class="btn-primary px-6 py-2">
+                    保存
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Gemini Prompt Editor Modal -->
+    <div x-show="showGeminiPromptEditor"
+        x-transition:enter="transition ease-out duration-300"
+        x-transition:enter-start="opacity-0"
+        x-transition:enter-end="opacity-100"
+        x-transition:leave="transition ease-in duration-200"
+        class="fixed inset-0 bg-black/80 z-[60] flex items-center justify-center p-4"
+        @click.self="showGeminiPromptEditor = false">
+        <div class="bg-canvas-100 rounded-2xl shadow-2xl w-full max-w-5xl max-h-[90vh] overflow-hidden flex flex-col"
+            x-transition:enter="transition ease-out duration-300"
+            x-transition:enter-start="opacity-0 scale-95"
+            x-transition:enter-end="opacity-100 scale-100">
+            <!-- Header -->
+            <div class="px-6 py-4 bg-gradient-to-r from-neon-orange/20 to-neon-pink/20 border-b border-white/5 flex items-center justify-between">
+                <div>
+                    <h3 class="text-lg font-display font-bold">自定义 Gemini 图片生成 Prompt</h3>
+                    <p class="text-sm text-muted-400 mt-1">定制 Gemini 如何生成 PPT 图片（当前风格：<span x-text="style"></span>）</p>
+                </div>
+                <button @click="showGeminiPromptEditor = false"
+                    class="p-2 text-muted-400 hover:text-white hover:bg-white/10 rounded-lg transition-colors">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+            <!-- Content -->
+            <div class="p-6 flex-1 overflow-y-auto space-y-6">
+                <!-- Title Prompt -->
+                <div>
+                    <div class="flex items-center justify-between mb-2">
+                        <label class="text-sm font-medium text-muted-200">封面页 Prompt</label>
+                        <div class="flex gap-2">
+                            <button @click="customTitlePrompt = defaultTitlePrompt"
+                                class="text-xs text-neon-cyan hover:text-neon-cyan/80">
+                                加载默认
+                            </button>
+                            <button @click="customTitlePrompt = ''"
+                                x-show="customTitlePrompt"
+                                class="text-xs text-red-400 hover:text-red-300">
+                                清除
+                            </button>
+                        </div>
+                    </div>
+                    <textarea x-model="customTitlePrompt"
+                        :placeholder="defaultTitlePrompt"
+                        rows="10"
+                        class="w-full input-dark text-sm font-mono resize-none leading-relaxed"></textarea>
+                    <p class="text-xs text-muted-500 mt-1">
+                        可用变量：{title}、{subtitle}、{author}、{date}、{aspect_ratio}、{orientation}
+                    </p>
+                </div>
+
+                <!-- Content Prompt -->
+                <div>
+                    <div class="flex items-center justify-between mb-2">
+                        <label class="text-sm font-medium text-muted-200">内容页 Prompt</label>
+                        <div class="flex gap-2">
+                            <button @click="customContentPrompt = defaultContentPrompt"
+                                class="text-xs text-neon-cyan hover:text-neon-cyan/80">
+                                加载默认
+                            </button>
+                            <button @click="customContentPrompt = ''"
+                                x-show="customContentPrompt"
+                                class="text-xs text-red-400 hover:text-red-300">
+                                清除
+                            </button>
+                        </div>
+                    </div>
+                    <textarea x-model="customContentPrompt"
+                        :placeholder="defaultContentPrompt"
+                        rows="10"
+                        class="w-full input-dark text-sm font-mono resize-none leading-relaxed"></textarea>
+                    <p class="text-xs text-muted-500 mt-1">
+                        可用变量：{content}、{aspect_ratio}、{orientation}
+                    </p>
+                </div>
+            </div>
+            <!-- Footer -->
+            <div class="px-6 py-4 bg-white/5 border-t border-white/5 flex justify-end gap-3">
+                <button @click="showGeminiPromptEditor = false"
+                    class="btn-ghost px-6 py-2">
+                    取消
+                </button>
+                <button @click="showGeminiPromptEditor = false"
+                    class="btn-primary px-6 py-2">
+                    保存
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Error Toast -->
+    <div x-show="error"
+        x-transition:enter="transition ease-out duration-300"
+        x-transition:enter-start="opacity-0 translate-y-4"
+        x-transition:enter-end="opacity-100 translate-y-0"
+        x-transition:leave="transition ease-in duration-200"
+        class="fixed bottom-6 left-4 right-4 sm:left-auto sm:right-6 sm:max-w-md z-50">
+        <div class="bg-red-500 text-white px-6 py-4 rounded-2xl shadow-2xl flex items-center gap-4">
+            <div class="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center flex-shrink-0">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                </svg>
+            </div>
+            <p class="flex-1 font-medium" x-text="error"></p>
+            <button @click="error = null" class="p-2 hover:bg-white/20 rounded-lg transition-colors cursor-pointer">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                </svg>
+            </button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function app() {
+    return {
+        step: 'input',
+        get currentStepIndex() {
+            const steps = ['input', 'segment', 'review', 'style', 'generating', 'results'];
+            return steps.indexOf(this.step);
+        },
+
+        getStepClass(index) {
+            if (index < this.currentStepIndex || (this.step === 'results' && index < 5)) {
+                return 'bg-gradient-to-br from-neon-cyan to-neon-violet text-white neon-glow-cyan';
+            } else if (index === this.currentStepIndex) {
+                return 'bg-gradient-to-br from-neon-cyan to-neon-violet text-white neon-glow-cyan ring-4 ring-neon-cyan/30';
+            }
+            return 'bg-white/5 text-muted-400';
+        },
+
+        isStepCompleted(index) {
+            return index < this.currentStepIndex || (this.step === 'results' && index < 5);
+        },
+
+        inputMode: 'text',
+        contentType: 'report',
+        content: '',
+        showAdvanced: false,
+        jsonInput: '',
+        researchTopic: '',
+        researchTaskId: null,
+        researchProgress: 0,
+        researchStep: '',
+        loading: false,
+        error: null,
+        articleTitle: '',
+        articleSubtitle: '',
+        coverDate: new Date().toLocaleDateString('zh-CN', { year: 'numeric', month: 'long', day: 'numeric' }),
+        coverAuthor: '',
+        showCover: true,  // Whether to show cover page
+        sections: [],
+        llmSections: [],  // LLM's segmentation suggestions (for paragraph ranges)
+        editMode: 'visual',
+        jsonEditorContent: '',
+        style: 'jiazi',
+        aspectRatios: ['16:9'],
+        taskId: null,
+        progress: 0,
+        currentStep: '',
+        slides: [],
+        viewRatio: '16:9',
+        previewImage: null,
+        showGenerationDetails: false,
+        pdfGenerating: false,
+
+        // History state
+        showHistory: false,
+        viewingHistoryDetail: false,
+        historyRecords: [],
+        historyLoading: false,
+
+        // Real-time generation state
+        generatedSlides: [],
+        totalSlidesToGenerate: 0,
+        currentGeneratingIndex: 0,
+
+        // Segmentation state
+        originalText: '',
+        textLines: [],
+        segmentPositions: [],
+        segmentMode: 'auto',  // 'auto' or 'manual'
+
+        // Custom prompts for content extraction
+        customExtractionPrompt: '',
+        showPromptEditor: false,
+        defaultExtractionPrompt: '',
+
+        // Custom prompts for Gemini image generation
+        customTitlePrompt: '',
+        customContentPrompt: '',
+        showGeminiPromptEditor: false,
+        defaultTitlePrompt: '',
+        defaultContentPrompt: '',
+
+        init() {
+            // Listen for history events from sidebar
+            window.addEventListener('show-history', (e) => {
+                this.showHistory = e.detail.show;
+                if (this.showHistory) {
+                    // Reset to history list view, not detail view
+                    this.viewingHistoryDetail = false;
+                    this.loadHistoryRecords();
+                } else {
+                    // Going back to generate mode - reset to input if not already in a workflow
+                    if (this.viewingHistoryDetail || this.step === 'results') {
+                        this.viewingHistoryDetail = false;
+                        this.step = 'input';
+                    }
+                }
+            });
+            window.addEventListener('history-loaded', (e) => {
+                this.historyRecords = e.detail || [];
+            });
+
+            // Load default extraction prompt
+            this.loadDefaultExtractionPrompt();
+        },
+
+        async loadDefaultExtractionPrompt() {
+            try {
+                const response = await fetch('/api/article/extraction-prompt');
+                if (response.ok) {
+                    const data = await response.json();
+                    this.defaultExtractionPrompt = data.prompt;
+                }
+            } catch (e) {
+                console.error('Failed to load default extraction prompt:', e);
+            }
+        },
+
+        async loadGeminiPrompts(style) {
+            try {
+                const response = await fetch(`/api/generate/prompts/${style || this.style}`);
+                if (response.ok) {
+                    const data = await response.json();
+                    this.defaultTitlePrompt = data.title_template;
+                    this.defaultContentPrompt = data.content_template;
+                }
+            } catch (e) {
+                console.error('Failed to load Gemini prompts:', e);
+            }
+        },
+
+        get filteredSlides() {
+            return this.slides.filter(s => s.aspect_ratio === this.viewRatio);
+        },
+
+        get filteredGeneratedSlides() {
+            return this.generatedSlides.filter(s => s.aspect_ratio === this.viewRatio);
+        },
+
+        getGeneratingSlots() {
+            const totalSlides = this.totalSlidesToGenerate;
+            const slots = [];
+            const slidesPerRatio = this.showCover ? this.sections.length + 1 : this.sections.length;
+            const sectionTitles = this.showCover
+                ? ['封面', ...this.sections.map(s => s.title)]
+                : this.sections.map(s => s.title);
+
+            for (let i = 0; i < totalSlides; i++) {
+                const aspectIndex = Math.floor(i / slidesPerRatio);
+                const slideIndex = i % slidesPerRatio;
+                const currentAspect = this.aspectRatios[aspectIndex] || this.aspectRatios[0];
+
+                // Only show current viewRatio
+                if (currentAspect !== this.viewRatio) continue;
+
+                const generated = this.generatedSlides.find(
+                    s => s.section_index === slideIndex && s.aspect_ratio === currentAspect
+                );
+
+                slots.push({
+                    index: slideIndex,
+                    title: sectionTitles[slideIndex] || `第 ${slideIndex + 1} 页`,
+                    generated: !!generated,
+                    generating: this.currentGeneratingIndex === i && !generated,
+                    slide: generated || null
+                });
+            }
+            return slots;
+        },
+
+        async parseArticle() {
+            this.loading = true;
+            this.error = null;
+            try {
+                this.segmentPositions = [];
+
+                // Call LLM API to get segmentation suggestions (with paragraph ranges)
+                const response = await fetch('/api/article/parse', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        input_type: this.inputMode,
+                        content: this.content,
+                        content_type: this.contentType
+                    })
+                });
+
+                if (!response.ok) {
+                    const data = await response.json();
+                    throw new Error(data.detail || '解析失败');
+                }
+
+                const data = await response.json();
+                this.articleTitle = data.title || '';
+                this.articleSubtitle = data.subtitle || '';
+
+                // Use normalized text from API (same as what LLM sees)
+                // This ensures line numbers match between frontend and LLM
+                this.originalText = data.normalized_text || this.content;
+                const rawLines = this.originalText.split('\n');
+                this.textLines = rawLines;
+
+                // Store LLM's section suggestions (just for segment positions, not content)
+                // Content will be re-extracted after user confirms segmentation
+                this.llmSections = data.sections || [];
+
+                // Set segment positions based on LLM's paragraph ranges
+                this.autoSegmentToMatchSections();
+
+                // Go to segment step for user to review/adjust
+                this.step = 'segment';
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            } catch (e) {
+                this.error = e.message;
+            } finally {
+                this.loading = false;
+            }
+        },
+
+        async startManualSegment() {
+            this.loading = true;
+            this.error = null;
+            try {
+                // For URL input, need to fetch content first
+                if (this.inputMode === 'url') {
+                    const response = await fetch('/api/article/parse', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            input_type: 'url',
+                            content: this.content,
+                            content_type: this.contentType,
+                            skip_segmentation: true
+                        })
+                    });
+                    if (!response.ok) {
+                        const data = await response.json();
+                        throw new Error(data.detail || '获取内容失败');
+                    }
+                    const data = await response.json();
+                    this.articleTitle = data.title || '未命名';
+                    this.originalText = data.normalized_text || '';
+                } else {
+                    // For text input, use content directly
+                    this.originalText = this.content;
+                    // Try to extract title from first non-empty line
+                    const firstLine = this.content.split('\n').find(line => line.trim());
+                    this.articleTitle = firstLine ? firstLine.substring(0, 50).trim() : '未命名';
+                }
+
+                // Normalize text lines
+                this.textLines = this.originalText.split('\n');
+
+                // Clear auto-segmentation data
+                this.llmSections = [];
+                this.segmentPositions = [];
+                this.segmentMode = 'manual';
+
+                // Go to segment step
+                this.step = 'segment';
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            } catch (e) {
+                this.error = e.message;
+            } finally {
+                this.loading = false;
+            }
+        },
+
+        importJson() {
+            try {
+                const data = JSON.parse(this.jsonInput);
+                if (data.cover) {
+                    this.articleTitle = data.cover.title || '未命名';
+                    this.articleSubtitle = data.cover.subtitle || '';
+                } else {
+                    this.articleTitle = data.title || '未命名';
+                    this.articleSubtitle = data.subtitle || '';
+                }
+                this.sections = data.sections || [];
+                this.coverDate = data.cover?.date || '';
+                this.coverAuthor = data.cover?.author || '';
+                this.jsonEditorContent = JSON.stringify({
+                    cover: { title: this.articleTitle, subtitle: this.articleSubtitle, date: this.coverDate, author: this.coverAuthor },
+                    sections: this.sections
+                }, null, 2);
+                this.step = 'review';
+                this.showAdvanced = false;
+            } catch (e) {
+                this.error = 'JSON 格式错误';
+            }
+        },
+
+        async startDeepResearch() {
+            this.loading = true;
+            this.error = null;
+            this.researchProgress = 0;
+            this.researchStep = '正在启动深度研究...';
+
+            try {
+                // Start the research task
+                const startResponse = await fetch('/api/research/start', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ topic: this.researchTopic })
+                });
+                if (!startResponse.ok) {
+                    const data = await startResponse.json();
+                    throw new Error(data.detail || 'Deep Research 启动失败');
+                }
+                const { task_id } = await startResponse.json();
+                this.researchTaskId = task_id;
+
+                // Stream progress via SSE
+                const eventSource = new EventSource(`/api/research/stream/${task_id}`);
+
+                await new Promise((resolve, reject) => {
+                    eventSource.onmessage = (event) => {
+                        const data = JSON.parse(event.data);
+                        this.researchProgress = data.progress;
+                        this.researchStep = data.step;
+
+                        if (data.status === 'completed') {
+                            eventSource.close();
+                            resolve();
+                        } else if (data.status === 'failed') {
+                            eventSource.close();
+                            reject(new Error(data.error || 'Deep Research 失败'));
+                        }
+                    };
+
+                    eventSource.onerror = () => {
+                        eventSource.close();
+                        reject(new Error('连接中断'));
+                    };
+                });
+
+                // Get the result
+                const resultResponse = await fetch(`/api/research/result/${task_id}`);
+                if (!resultResponse.ok) {
+                    const data = await resultResponse.json();
+                    throw new Error(data.detail || 'Failed to get research result');
+                }
+                const data = await resultResponse.json();
+
+                this.articleTitle = data.sections.title;
+                this.articleSubtitle = data.sections.subtitle || '';
+                this.sections = data.sections.sections;
+                this.jsonEditorContent = JSON.stringify({
+                    cover: { title: this.articleTitle, subtitle: this.articleSubtitle, date: this.coverDate, author: this.coverAuthor },
+                    sections: this.sections
+                }, null, 2);
+                this.step = 'review';
+                this.showAdvanced = false;
+            } catch (e) {
+                this.error = e.message;
+            } finally {
+                this.loading = false;
+                this.researchTaskId = null;
+            }
+        },
+
+        copyJson() {
+            const json = JSON.stringify({
+                cover: { title: this.articleTitle, subtitle: this.articleSubtitle, date: this.coverDate, author: this.coverAuthor },
+                sections: this.sections
+            }, null, 2);
+            navigator.clipboard.writeText(json).then(() => {
+                const btn = event.target.closest('button');
+                const originalText = btn.innerHTML;
+                btn.innerHTML = '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg> 已复制';
+                setTimeout(() => btn.innerHTML = originalText, 1500);
+            });
+        },
+
+        resetJsonEditor() {
+            this.jsonEditorContent = JSON.stringify({
+                cover: { title: this.articleTitle, subtitle: this.articleSubtitle, date: this.coverDate, author: this.coverAuthor },
+                sections: this.sections
+            }, null, 2);
+        },
+
+        applyJsonEdit() {
+            try {
+                const data = JSON.parse(this.jsonEditorContent);
+                if (data.cover) {
+                    this.articleTitle = data.cover.title || this.articleTitle;
+                    this.articleSubtitle = data.cover.subtitle || '';
+                    this.coverDate = data.cover.date || '';
+                    this.coverAuthor = data.cover.author || '';
+                } else {
+                    this.articleTitle = data.title || this.articleTitle;
+                    this.articleSubtitle = data.subtitle || '';
+                }
+                this.sections = data.sections || [];
+                this.editMode = 'visual';
+            } catch (e) {
+                this.error = 'JSON 格式错误，请检查语法';
+            }
+        },
+
+        // Segmentation functions
+        toggleSegment(lineIndex) {
+            const idx = this.segmentPositions.indexOf(lineIndex);
+            if (idx === -1) {
+                this.segmentPositions.push(lineIndex);
+                this.segmentPositions.sort((a, b) => a - b);
+            } else {
+                this.segmentPositions.splice(idx, 1);
+            }
+        },
+
+        removeSegment(lineIndex) {
+            const idx = this.segmentPositions.indexOf(lineIndex);
+            if (idx !== -1) {
+                this.segmentPositions.splice(idx, 1);
+            }
+        },
+
+        getSegmentNumber(lineIndex) {
+            return this.segmentPositions.filter(pos => pos <= lineIndex).length + 1;
+        },
+
+        autoSegmentToMatchSections() {
+            // Use LLM returned paragraph ranges to set segment positions
+            // LLM returns 1-based paragraph numbers, textLines is 0-based
+            // Segment position is at the end of each section (except the last)
+
+            this.segmentMode = 'auto';
+            this.segmentPositions = [];
+
+            // Use llmSections for segment positions (from initial LLM parsing)
+            const sourceSections = this.llmSections.length > 0 ? this.llmSections : this.sections;
+
+            if (sourceSections.length <= 1) {
+                return;
+            }
+
+            // Set segment position at end - 1 (convert to 0-based) for each section except last
+            for (let i = 0; i < sourceSections.length - 1; i++) {
+                const section = sourceSections[i];
+                // API returns 'end' (from SectionRange), not 'end_para'
+                const endPara = section.end || section.end_para;
+                if (endPara) {
+                    // endPara is 1-based, convert to 0-based index
+                    // Segment should be placed after line (endPara - 1)
+                    const segmentPos = endPara - 1;
+                    if (segmentPos >= 0 && segmentPos < this.textLines.length - 1) {
+                        this.segmentPositions.push(segmentPos);
+                    }
+                }
+            }
+
+            // Fallback: if no valid positions from LLM, evenly divide
+            if (this.segmentPositions.length === 0 && sourceSections.length > 1) {
+                const neededSegments = sourceSections.length - 1;
+                const step = Math.floor(this.textLines.length / sourceSections.length);
+                for (let i = 1; i <= neededSegments; i++) {
+                    this.segmentPositions.push(i * step - 1);
+                }
+            }
+
+            // Remove duplicates and sort
+            this.segmentPositions = [...new Set(this.segmentPositions)].sort((a, b) => a - b);
+        },
+
+        clearAllSegments() {
+            this.segmentPositions = [];
+            this.segmentMode = 'manual';
+        },
+
+        enableManualSegment() {
+            this.segmentMode = 'manual';
+            // Keep current segments, user can modify manually
+        },
+
+        async applySegments() {
+            // Build segments array from text lines based on segment positions
+            const sortedPositions = [...this.segmentPositions].sort((a, b) => a - b);
+            const segments = [];
+            let startLine = 0;
+
+            for (let i = 0; i <= sortedPositions.length; i++) {
+                const endLine = i < sortedPositions.length ? sortedPositions[i] : this.textLines.length - 1;
+                const segmentLines = this.textLines.slice(startLine, endLine + 1);
+                const segmentText = segmentLines.join('\n').trim();
+                if (segmentText) {
+                    segments.push(segmentText);
+                }
+                startLine = endLine + 1;
+            }
+
+            // Call LLM to extract content for each segment
+            this.loading = true;
+            this.error = null;
+            try {
+                const requestBody = {
+                    segments: segments,
+                    title: this.articleTitle
+                };
+                if (this.customExtractionPrompt) {
+                    requestBody.custom_prompt = this.customExtractionPrompt;
+                }
+                const response = await fetch('/api/article/extract-segments', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(requestBody)
+                });
+
+                if (!response.ok) {
+                    const data = await response.json();
+                    throw new Error(data.detail || '内容提取失败');
+                }
+
+                const data = await response.json();
+                this.articleTitle = data.title || this.articleTitle;
+                this.sections = data.sections;
+
+                // Update paragraph ranges
+                startLine = 0;
+                for (let i = 0; i < this.sections.length; i++) {
+                    const endLine = i < sortedPositions.length ? sortedPositions[i] : this.textLines.length - 1;
+                    this.sections[i].start_para = startLine + 1;
+                    this.sections[i].end_para = endLine + 1;
+                    startLine = endLine + 1;
+                }
+
+                this.jsonEditorContent = JSON.stringify({
+                    cover: { title: this.articleTitle, subtitle: this.articleSubtitle, date: this.coverDate, author: this.coverAuthor, show: this.showCover },
+                    sections: this.sections
+                }, null, 2);
+                this.step = 'review';
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            } catch (e) {
+                this.error = e.message;
+            } finally {
+                this.loading = false;
+            }
+        },
+
+        async startGeneration() {
+            this.loading = true;
+            this.error = null;
+            try {
+                const requestBody = {
+                    sections: this.sections,
+                    title: this.articleTitle,
+                    subtitle: this.articleSubtitle,
+                    author: this.coverAuthor,
+                    date: this.coverDate,
+                    aspect_ratios: this.aspectRatios,
+                    resolution: '4K',
+                    style: this.style,
+                    show_cover: this.showCover
+                };
+                // Add custom Gemini prompts if set
+                if (this.customTitlePrompt) {
+                    requestBody.custom_title_prompt = this.customTitlePrompt;
+                }
+                if (this.customContentPrompt) {
+                    requestBody.custom_content_prompt = this.customContentPrompt;
+                }
+                const response = await fetch('/api/generate', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(requestBody)
+                });
+                if (!response.ok) {
+                    const data = await response.json();
+                    // 401 未登录
+                    if (response.status === 401) {
+                        this.error = '请先登录后再生成';
+                        window.dispatchEvent(new CustomEvent('show-login-modal'));
+                        throw new Error('请先登录');
+                    }
+                    // 402 余额不足
+                    if (response.status === 402) {
+                        this.error = data.detail;
+                        window.dispatchEvent(new CustomEvent('show-recharge-modal'));
+                        throw new Error(data.detail);
+                    }
+                    throw new Error(data.detail || '生成失败');
+                }
+                const data = await response.json();
+                this.taskId = data.task_id;
+                // Update balance display (pre-deducted)
+                window.dispatchEvent(new CustomEvent('update-balance', { detail: { delta: -data.slide_count } }));
+                // Initialize generation state
+                this.generatedSlides = [];
+                const slideCount = this.showCover ? this.sections.length + 1 : this.sections.length;
+                this.totalSlidesToGenerate = slideCount * this.aspectRatios.length;
+                this.currentGeneratingIndex = 0;
+                this.step = 'generating';
+                this.loading = false;
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+                this.listenProgress();
+            } catch (e) {
+                this.error = e.message;
+                this.loading = false;
+            }
+        },
+
+        listenProgress() {
+            const eventSource = new EventSource(`/api/generate/stream/${this.taskId}`);
+            eventSource.addEventListener('progress', (e) => {
+                const data = JSON.parse(e.data);
+                this.progress = data.progress;
+                this.currentStep = data.current_step;
+                this.currentGeneratingIndex = Math.floor(data.progress * this.totalSlidesToGenerate);
+
+                // Check for new slides and add them (completed_slides from backend)
+                if (data.completed_slides && data.completed_slides.length > this.generatedSlides.length) {
+                    this.generatedSlides = data.completed_slides;
+                }
+                if (data.status === 'completed') {
+                    eventSource.close();
+                    this.fetchResults();
+                } else if (data.status === 'partial') {
+                    // Partial success - some slides generated
+                    eventSource.close();
+                    this.error = '部分页面生成失败，已生成的页面可以查看';
+                    this.fetchResults();
+                } else if (data.status === 'failed') {
+                    eventSource.close();
+                    // Check if there are any completed slides
+                    if (data.completed_slides && data.completed_slides.length > 0) {
+                        this.error = data.error || '部分生成失败，已保存成功的部分';
+                        this.fetchResults();
+                    } else {
+                        this.error = data.error || '生成失败';
+                        this.step = 'style';
+                        // Refresh balance to reflect refund
+                        window.dispatchEvent(new CustomEvent('refresh-balance'));
+                    }
+                }
+            });
+            eventSource.onerror = () => {
+                eventSource.close();
+                this.error = '连接中断';
+                // Refresh balance in case of connection error
+                window.dispatchEvent(new CustomEvent('refresh-balance'));
+            };
+        },
+
+        async fetchResults() {
+            try {
+                const response = await fetch(`/api/generate/result/${this.taskId}`);
+                if (!response.ok) throw new Error('获取结果失败');
+                const data = await response.json();
+                this.slides = data.slides;
+                this.step = 'results';
+                if (this.slides.length > 0) {
+                    this.viewRatio = this.slides[0].aspect_ratio;
+                }
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+                window.dispatchEvent(new CustomEvent('refresh-balance'));
+            } catch (e) {
+                this.error = e.message;
+                this.step = 'style';
+            }
+        },
+
+        openPreview(slide) {
+            this.previewImage = slide;
+        },
+
+        prevPreview() {
+            if (!this.previewImage) return;
+            const currentIndex = this.filteredSlides.findIndex(s => s.image_url === this.previewImage.image_url);
+            if (currentIndex > 0) {
+                this.previewImage = this.filteredSlides[currentIndex - 1];
+            }
+        },
+
+        nextPreview() {
+            if (!this.previewImage) return;
+            const currentIndex = this.filteredSlides.findIndex(s => s.image_url === this.previewImage.image_url);
+            if (currentIndex < this.filteredSlides.length - 1) {
+                this.previewImage = this.filteredSlides[currentIndex + 1];
+            }
+        },
+
+        downloadAll() {
+            this.filteredSlides.forEach((slide, i) => {
+                setTimeout(() => {
+                    const a = document.createElement('a');
+                    a.href = slide.image_url;
+                    a.download = `${this.articleTitle}_${i + 1}.png`;
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                }, i * 200);
+            });
+        },
+
+        resetApp() {
+            this.step = 'input';
+            this.content = '';
+            this.contentType = 'report';
+            this.articleTitle = '';
+            this.articleSubtitle = '';
+            this.sections = [];
+            this.slides = [];
+            this.generatedSlides = [];
+            this.taskId = null;
+            this.progress = 0;
+            this.currentStep = '';
+            this.showAdvanced = false;
+            this.jsonInput = '';
+            this.researchTopic = '';
+            this.editMode = 'visual';
+            this.showHistory = false;
+            this.viewingHistoryDetail = false;
+        },
+
+        // History methods
+        async loadHistoryRecords() {
+            this.historyLoading = true;
+            try {
+                const response = await fetch('/api/user/history?limit=20');
+                if (response.ok) {
+                    const data = await response.json();
+                    this.historyRecords = data.records || [];
+                }
+            } catch (e) {
+                console.error('Failed to load history:', e);
+            } finally {
+                this.historyLoading = false;
+            }
+        },
+
+        closeHistory() {
+            this.showHistory = false;
+            // Also update sidebar state
+            window.dispatchEvent(new CustomEvent('set-nav-generate'));
+        },
+
+        async viewHistoryDetail(record) {
+            if (!record.task_id) return;
+
+            // Fetch the task results and show them
+            try {
+                const response = await fetch(`/api/generate/result/${record.task_id}`);
+                if (response.ok) {
+                    const data = await response.json();
+                    this.slides = data.slides;
+                    this.articleTitle = record.title || '历史记录';
+                    this.showHistory = false;
+                    this.viewingHistoryDetail = true;
+                    this.step = 'results';
+                    if (this.slides.length > 0) {
+                        this.viewRatio = this.slides[0].aspect_ratio;
+                    }
+                } else {
+                    this.error = '无法加载历史记录详情';
+                }
+            } catch (e) {
+                this.error = '加载失败: ' + e.message;
+            }
+        },
+
+        backToHistory() {
+            this.viewingHistoryDetail = false;
+            this.showHistory = true;
+            this.step = 'input';
+            this.slides = [];
+            this.loadHistoryRecords();
+        },
+
+        formatRelativeTime(dateStr) {
+            if (!dateStr) return '';
+            const date = new Date(dateStr);
+            const now = new Date();
+            const diffMs = now - date;
+            const diffMins = Math.floor(diffMs / 60000);
+            const diffHours = Math.floor(diffMs / 3600000);
+            const diffDays = Math.floor(diffMs / 86400000);
+
+            if (diffMins < 1) return '刚刚';
+            if (diffMins < 60) return `${diffMins}分钟前`;
+            if (diffHours < 24) return `${diffHours}小时前`;
+            if (diffDays < 7) return `${diffDays}天前`;
+            return date.toLocaleDateString('zh-CN', { month: 'short', day: 'numeric' });
+        },
+
+        getStyleLabel(style) {
+            const labels = {
+                'apple': 'Apple',
+                'professional': '专业',
+                'mckinsey': '麦肯锡',
+                'jiazi': '研究院'
+            };
+            return labels[style] || style || '默认';
+        },
+
+        // PDF Download
+        async downloadPdf() {
+            if (this.pdfGenerating || this.filteredSlides.length === 0) return;
+
+            this.pdfGenerating = true;
+            try {
+                // Load jsPDF library dynamically
+                if (!window.jspdf) {
+                    await this.loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
+                }
+
+                const { jsPDF } = window.jspdf;
+                const isLandscape = this.viewRatio === '16:9';
+                const pdf = new jsPDF({
+                    orientation: isLandscape ? 'landscape' : 'portrait',
+                    unit: 'px',
+                    format: isLandscape ? [1920, 1080] : [1080, 1920]
+                });
+
+                for (let i = 0; i < this.filteredSlides.length; i++) {
+                    const slide = this.filteredSlides[i];
+                    if (i > 0) {
+                        pdf.addPage();
+                    }
+
+                    // Convert image to base64
+                    const imgData = await this.getBase64FromUrl(slide.image_url);
+                    const pageWidth = pdf.internal.pageSize.getWidth();
+                    const pageHeight = pdf.internal.pageSize.getHeight();
+                    pdf.addImage(imgData, 'PNG', 0, 0, pageWidth, pageHeight);
+                }
+
+                pdf.save(`${this.articleTitle}_${this.viewRatio.replace(':', 'x')}.pdf`);
+            } catch (e) {
+                this.error = 'PDF 生成失败: ' + e.message;
+            } finally {
+                this.pdfGenerating = false;
+            }
+        },
+
+        loadScript(src) {
+            return new Promise((resolve, reject) => {
+                const script = document.createElement('script');
+                script.src = src;
+                script.onload = resolve;
+                script.onerror = reject;
+                document.head.appendChild(script);
+            });
+        },
+
+        async getBase64FromUrl(url) {
+            const response = await fetch(url);
+            const blob = await response.blob();
+            return new Promise((resolve) => {
+                const reader = new FileReader();
+                reader.onloadend = () => resolve(reader.result);
+                reader.readAsDataURL(blob);
+            });
+        }
+    };
+}
+</script>
+{% endblock %}

@@ -1,0 +1,1036 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LovePPT - 文章秒变专业PPT | AI智能生成演示文稿</title>
+    <meta name="description" content="LovePPT 使用AI技术，将文章、文档一键转换为精美PPT。支持多种模板风格，智能排版，让演示文稿制作从未如此简单。">
+
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=Noto+Sans+SC:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        canvas: {
+                            50: '#18181B',
+                            100: '#121214',
+                            200: '#0A0A0B',
+                            300: '#060606',
+                            400: '#000000',
+                        },
+                        neon: {
+                            cyan: '#00FFFF',
+                            violet: '#8B5CF6',
+                            blue: '#0080FF',
+                            orange: '#FF6B00',
+                            pink: '#FF1493',
+                            green: '#00FF88',
+                        },
+                        muted: {
+                            100: '#FAFAFA',
+                            200: '#A1A1AA',
+                            300: '#71717A',
+                            400: '#52525B',
+                            500: '#3F3F46',
+                        }
+                    },
+                    fontFamily: {
+                        display: ['Syne', 'Noto Sans SC', 'sans-serif'],
+                        body: ['Noto Sans SC', 'sans-serif'],
+                    },
+                }
+            }
+        }
+    </script>
+
+    <!-- Alpine.js -->
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Noto Sans SC', sans-serif;
+            background-color: #0A0A0B;
+            color: #FAFAFA;
+            overflow-x: hidden;
+        }
+
+        /* Gradient Text */
+        .gradient-text {
+            background: linear-gradient(135deg, #00FFFF 0%, #8B5CF6 50%, #0080FF 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .gradient-text-orange {
+            background: linear-gradient(135deg, #FF6B00 0%, #FF1493 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        /* Glass Card */
+        .glass-card {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            transition: all 0.3s ease;
+        }
+
+        .glass-card:hover {
+            background: rgba(255, 255, 255, 0.06);
+            border-color: rgba(255, 255, 255, 0.15);
+        }
+
+        /* Neon Glows */
+        .neon-glow-cyan {
+            box-shadow: 0 0 20px rgba(0, 255, 255, 0.3), 0 0 40px rgba(0, 255, 255, 0.1);
+        }
+
+        .neon-glow-violet {
+            box-shadow: 0 0 20px rgba(139, 92, 246, 0.3), 0 0 40px rgba(139, 92, 246, 0.1);
+        }
+
+        .neon-glow-orange {
+            box-shadow: 0 0 20px rgba(255, 107, 0, 0.4), 0 0 40px rgba(255, 107, 0, 0.2);
+        }
+
+        /* Buttons */
+        .btn-primary {
+            background: linear-gradient(135deg, #FF6B00 0%, #FF1493 100%);
+            color: white;
+            font-weight: 600;
+            padding: 14px 32px;
+            border-radius: 12px;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            border: none;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 0 30px rgba(255, 107, 0, 0.5), 0 0 60px rgba(255, 107, 0, 0.2);
+        }
+
+        .btn-secondary {
+            background: transparent;
+            color: #00FFFF;
+            font-weight: 600;
+            padding: 14px 32px;
+            border-radius: 12px;
+            border: 2px solid #00FFFF;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .btn-secondary:hover {
+            background: rgba(0, 255, 255, 0.1);
+            box-shadow: 0 0 20px rgba(0, 255, 255, 0.3);
+        }
+
+        /* PPT Preview Animation */
+        .ppt-slide {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            transition: all 0.5s ease;
+        }
+
+        .ppt-slide.active {
+            transform: scale(1.05);
+            border-color: rgba(0, 255, 255, 0.5);
+            box-shadow: 0 0 30px rgba(0, 255, 255, 0.2);
+        }
+
+        /* Step Connector */
+        .step-connector {
+            height: 2px;
+            background: linear-gradient(90deg, #00FFFF 0%, #8B5CF6 100%);
+            flex: 1;
+            margin: 0 8px;
+            opacity: 0.5;
+        }
+
+        /* Template Card */
+        .template-card {
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            cursor: pointer;
+        }
+
+        .template-card:hover {
+            transform: translateY(-8px) scale(1.02);
+        }
+
+        /* Floating Animation */
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .floating {
+            animation: float 4s ease-in-out infinite;
+        }
+
+        /* Typing Animation */
+        @keyframes typing {
+            from { width: 0; }
+            to { width: 100%; }
+        }
+
+        .typing-text {
+            overflow: hidden;
+            white-space: nowrap;
+            animation: typing 2s steps(20) forwards;
+        }
+
+        /* Slide In Animation */
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(20px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        .slide-in {
+            animation: slideIn 0.5s ease forwards;
+        }
+
+        /* Background Glow */
+        .bg-glow {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(100px);
+            opacity: 0.3;
+            pointer-events: none;
+        }
+
+        /* Scroll Indicator */
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(8px); }
+        }
+
+        .scroll-indicator {
+            animation: bounce 2s infinite;
+        }
+
+        /* Use Case Card Border */
+        .use-case-card {
+            position: relative;
+            overflow: hidden;
+        }
+
+        .use-case-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, var(--border-color) 0%, transparent 100%);
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <!-- Navigation -->
+    <nav class="fixed top-0 left-0 right-0 z-50 glass-card border-0 border-b border-white/5">
+        <div class="max-w-7xl mx-auto px-6 py-4">
+            <div class="flex items-center justify-between">
+                <!-- Logo -->
+                <a href="/" class="flex items-center gap-3 cursor-pointer">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-neon-cyan to-neon-violet flex items-center justify-center">
+                        <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path>
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17h6M9 13h6M9 9h2"></path>
+                        </svg>
+                    </div>
+                    <span class="font-display font-bold text-xl">Love<span class="gradient-text">PPT</span></span>
+                </a>
+
+                <!-- Nav Links -->
+                <div class="hidden md:flex items-center gap-8">
+                    <a href="#features" class="text-muted-200 hover:text-white transition-colors cursor-pointer">功能特性</a>
+                    <a href="#templates" class="text-muted-200 hover:text-white transition-colors cursor-pointer">模板库</a>
+                    <a href="#use-cases" class="text-muted-200 hover:text-white transition-colors cursor-pointer">使用场景</a>
+                </div>
+
+                <!-- CTA -->
+                <div class="flex items-center gap-4">
+                    <a href="/login" class="text-muted-200 hover:text-white transition-colors cursor-pointer hidden sm:block">登录</a>
+                    <a href="/app" class="btn-primary text-sm px-6 py-3">免费开始</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section class="relative min-h-screen pt-32 pb-20 overflow-hidden">
+        <!-- Background Glows -->
+        <div class="bg-glow w-[600px] h-[600px] bg-neon-cyan/20 -top-40 -left-40"></div>
+        <div class="bg-glow w-[500px] h-[500px] bg-neon-violet/20 top-1/2 -right-40"></div>
+        <div class="bg-glow w-[400px] h-[400px] bg-neon-orange/10 bottom-20 left-1/3"></div>
+
+        <div class="max-w-7xl mx-auto px-6">
+            <div class="grid lg:grid-cols-2 gap-16 items-center">
+                <!-- Left: Content -->
+                <div class="relative z-10">
+                    <div class="inline-flex items-center gap-2 px-4 py-2 rounded-full glass-card mb-6">
+                        <span class="w-2 h-2 rounded-full bg-neon-green animate-pulse"></span>
+                        <span class="text-sm text-muted-200">AI 驱动 · 一键生成</span>
+                    </div>
+
+                    <h1 class="font-display font-bold text-5xl lg:text-6xl xl:text-7xl leading-tight mb-6">
+                        文章秒变<br>
+                        <span class="gradient-text">专业PPT</span>
+                    </h1>
+
+                    <p class="text-xl text-muted-200 mb-8 leading-relaxed max-w-lg">
+                        粘贴文章或输入URL，AI自动分析内容结构，智能生成精美演示文稿。
+                        <span class="text-neon-cyan">告别繁琐排版</span>，让创意自由流动。
+                    </p>
+
+                    <div class="flex flex-wrap gap-4 mb-12">
+                        <a href="/app" class="btn-primary text-lg px-8 py-4">
+                            <span class="flex items-center gap-2">
+                                立即体验
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6"></path>
+                                </svg>
+                            </span>
+                        </a>
+                        <button class="btn-secondary text-lg px-8 py-4">
+                            <span class="flex items-center gap-2">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"></path>
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                </svg>
+                                观看演示
+                            </span>
+                        </button>
+                    </div>
+
+                    <!-- Stats -->
+                    <div class="flex gap-8">
+                        <div>
+                            <div class="font-display font-bold text-3xl gradient-text">50K+</div>
+                            <div class="text-muted-300 text-sm">PPT已生成</div>
+                        </div>
+                        <div>
+                            <div class="font-display font-bold text-3xl gradient-text">98%</div>
+                            <div class="text-muted-300 text-sm">用户满意度</div>
+                        </div>
+                        <div>
+                            <div class="font-display font-bold text-3xl gradient-text">&lt;30s</div>
+                            <div class="text-muted-300 text-sm">平均生成时间</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right: Live Demo -->
+                <div class="relative" x-data="{ step: 1, generating: false, slides: [] }" x-init="
+                    setInterval(() => {
+                        if (!generating) {
+                            step = step >= 3 ? 1 : step + 1;
+                            if (step === 3) {
+                                generating = true;
+                                slides = [];
+                                let i = 0;
+                                const interval = setInterval(() => {
+                                    if (i < 4) {
+                                        slides.push(i);
+                                        i++;
+                                    } else {
+                                        clearInterval(interval);
+                                        setTimeout(() => { generating = false; }, 2000);
+                                    }
+                                }, 400);
+                            }
+                        }
+                    }, 3000);
+                ">
+                    <div class="glass-card rounded-2xl p-6 neon-glow-cyan floating">
+                        <!-- Demo Header -->
+                        <div class="flex items-center justify-between mb-4">
+                            <div class="flex items-center gap-2">
+                                <div class="w-3 h-3 rounded-full bg-red-500"></div>
+                                <div class="w-3 h-3 rounded-full bg-yellow-500"></div>
+                                <div class="w-3 h-3 rounded-full bg-green-500"></div>
+                            </div>
+                            <span class="text-xs text-muted-300">LovePPT Studio</span>
+                        </div>
+
+                        <!-- Step 1: Input -->
+                        <div x-show="step === 1" x-transition class="space-y-4">
+                            <div class="text-sm text-muted-300 mb-2">粘贴文章内容</div>
+                            <div class="glass-card rounded-lg p-4 min-h-[200px]">
+                                <p class="text-muted-200 text-sm leading-relaxed typing-text">
+                                    人工智能正在改变我们的工作方式。从自动化重复性任务到提供深度洞察，AI技术为企业带来前所未有的效率提升...
+                                </p>
+                            </div>
+                            <div class="flex items-center gap-2 text-neon-cyan text-sm">
+                                <svg class="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
+                                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                                </svg>
+                                正在分析内容结构...
+                            </div>
+                        </div>
+
+                        <!-- Step 2: Analyzing -->
+                        <div x-show="step === 2" x-transition class="space-y-4">
+                            <div class="text-sm text-muted-300 mb-2">AI 正在提取关键信息</div>
+                            <div class="space-y-3">
+                                <div class="glass-card rounded-lg p-3 flex items-center gap-3 slide-in">
+                                    <div class="w-8 h-8 rounded-lg bg-neon-cyan/20 flex items-center justify-center">
+                                        <svg class="w-4 h-4 text-neon-cyan" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                                        </svg>
+                                    </div>
+                                    <div class="flex-1">
+                                        <div class="text-sm font-medium">主题识别</div>
+                                        <div class="text-xs text-muted-300">人工智能 · 企业效率</div>
+                                    </div>
+                                    <svg class="w-5 h-5 text-neon-green" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                                    </svg>
+                                </div>
+                                <div class="glass-card rounded-lg p-3 flex items-center gap-3 slide-in" style="animation-delay: 0.1s">
+                                    <div class="w-8 h-8 rounded-lg bg-neon-violet/20 flex items-center justify-center">
+                                        <svg class="w-4 h-4 text-neon-violet" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 10h16M4 14h16M4 18h16"></path>
+                                        </svg>
+                                    </div>
+                                    <div class="flex-1">
+                                        <div class="text-sm font-medium">结构分析</div>
+                                        <div class="text-xs text-muted-300">6个章节 · 12个要点</div>
+                                    </div>
+                                    <svg class="w-5 h-5 text-neon-green" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                                    </svg>
+                                </div>
+                                <div class="glass-card rounded-lg p-3 flex items-center gap-3 slide-in" style="animation-delay: 0.2s">
+                                    <div class="w-8 h-8 rounded-lg bg-neon-orange/20 flex items-center justify-center">
+                                        <svg class="w-4 h-4 text-neon-orange" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01"></path>
+                                        </svg>
+                                    </div>
+                                    <div class="flex-1">
+                                        <div class="text-sm font-medium">配色推荐</div>
+                                        <div class="text-xs text-muted-300">科技蓝 · 专业风格</div>
+                                    </div>
+                                    <svg class="w-5 h-5 text-neon-green" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                                    </svg>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Step 3: Generating PPT -->
+                        <div x-show="step === 3" x-transition class="space-y-4">
+                            <div class="text-sm text-muted-300 mb-2">生成PPT预览</div>
+                            <div class="grid grid-cols-2 gap-3">
+                                <template x-for="(slide, index) in slides" :key="index">
+                                    <div class="ppt-slide p-3 slide-in" :class="{ 'active': index === slides.length - 1 }">
+                                        <div class="w-full h-2 bg-white/20 rounded mb-2"></div>
+                                        <div class="space-y-1">
+                                            <div class="w-3/4 h-1.5 bg-white/10 rounded"></div>
+                                            <div class="w-1/2 h-1.5 bg-white/10 rounded"></div>
+                                        </div>
+                                        <div class="mt-3 flex gap-1">
+                                            <div class="w-6 h-6 rounded bg-neon-cyan/20"></div>
+                                            <div class="w-6 h-6 rounded bg-neon-violet/20"></div>
+                                        </div>
+                                    </div>
+                                </template>
+                            </div>
+                            <div class="flex items-center justify-between text-sm">
+                                <span class="text-neon-green flex items-center gap-2">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                                    </svg>
+                                    生成完成
+                                </span>
+                                <span class="text-muted-300" x-text="slides.length + ' / 4 页'"></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Floating Elements -->
+                    <div class="absolute -top-4 -right-4 glass-card rounded-xl p-3 floating" style="animation-delay: 0.5s">
+                        <div class="flex items-center gap-2">
+                            <div class="w-8 h-8 rounded-lg bg-neon-green/20 flex items-center justify-center">
+                                <svg class="w-4 h-4 text-neon-green" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                                </svg>
+                            </div>
+                            <div class="text-xs">
+                                <div class="font-medium">极速生成</div>
+                                <div class="text-muted-300">平均 25 秒</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="absolute -bottom-4 -left-4 glass-card rounded-xl p-3 floating" style="animation-delay: 1s">
+                        <div class="flex items-center gap-2">
+                            <div class="w-8 h-8 rounded-lg bg-neon-violet/20 flex items-center justify-center">
+                                <svg class="w-4 h-4 text-neon-violet" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"></path>
+                                </svg>
+                            </div>
+                            <div class="text-xs">
+                                <div class="font-medium">智能排版</div>
+                                <div class="text-muted-300">AI 优化布局</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Scroll Indicator -->
+        <div class="absolute bottom-8 left-1/2 -translate-x-1/2 scroll-indicator">
+            <svg class="w-6 h-6 text-muted-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 14l-7 7m0 0l-7-7m7 7V3"></path>
+            </svg>
+        </div>
+    </section>
+
+    <!-- How It Works Section -->
+    <section class="py-24 relative">
+        <div class="max-w-7xl mx-auto px-6">
+            <div class="text-center mb-16">
+                <h2 class="font-display font-bold text-4xl lg:text-5xl mb-4">
+                    三步搞定，<span class="gradient-text">简单高效</span>
+                </h2>
+                <p class="text-muted-200 text-lg max-w-2xl mx-auto">
+                    无需复杂操作，只需三步即可将任何文章转换为专业演示文稿
+                </p>
+            </div>
+
+            <div class="grid md:grid-cols-3 gap-8 relative">
+                <!-- Connector Lines (Desktop) -->
+                <div class="hidden md:block absolute top-16 left-1/4 right-1/4 h-0.5 bg-gradient-to-r from-neon-cyan via-neon-violet to-neon-orange opacity-30"></div>
+
+                <!-- Step 1 -->
+                <div class="relative">
+                    <div class="glass-card rounded-2xl p-8 text-center h-full">
+                        <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-neon-cyan to-neon-blue mx-auto mb-6 flex items-center justify-center neon-glow-cyan">
+                            <span class="font-display font-bold text-2xl">1</span>
+                        </div>
+                        <h3 class="font-display font-bold text-xl mb-3">粘贴内容</h3>
+                        <p class="text-muted-200">
+                            粘贴文章内容、输入URL链接，或上传文档文件。支持多种格式导入。
+                        </p>
+                        <div class="mt-6 flex flex-wrap justify-center gap-2">
+                            <span class="px-3 py-1 rounded-full text-xs bg-white/5 text-muted-300">TXT</span>
+                            <span class="px-3 py-1 rounded-full text-xs bg-white/5 text-muted-300">URL</span>
+                            <span class="px-3 py-1 rounded-full text-xs bg-white/5 text-muted-300">DOC</span>
+                            <span class="px-3 py-1 rounded-full text-xs bg-white/5 text-muted-300">PDF</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Step 2 -->
+                <div class="relative">
+                    <div class="glass-card rounded-2xl p-8 text-center h-full">
+                        <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-neon-violet to-neon-pink mx-auto mb-6 flex items-center justify-center neon-glow-violet">
+                            <span class="font-display font-bold text-2xl">2</span>
+                        </div>
+                        <h3 class="font-display font-bold text-xl mb-3">选择模板</h3>
+                        <p class="text-muted-200">
+                            从精选模板库中选择适合您内容的风格，或让AI智能推荐最佳模板。
+                        </p>
+                        <div class="mt-6 flex justify-center gap-2">
+                            <div class="w-10 h-10 rounded-lg bg-gradient-to-br from-blue-500 to-blue-700"></div>
+                            <div class="w-10 h-10 rounded-lg bg-gradient-to-br from-purple-500 to-pink-500"></div>
+                            <div class="w-10 h-10 rounded-lg bg-gradient-to-br from-green-500 to-teal-500"></div>
+                            <div class="w-10 h-10 rounded-lg bg-gradient-to-br from-orange-500 to-red-500"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Step 3 -->
+                <div class="relative">
+                    <div class="glass-card rounded-2xl p-8 text-center h-full">
+                        <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-neon-orange to-neon-pink mx-auto mb-6 flex items-center justify-center neon-glow-orange">
+                            <span class="font-display font-bold text-2xl">3</span>
+                        </div>
+                        <h3 class="font-display font-bold text-xl mb-3">下载PPT</h3>
+                        <p class="text-muted-200">
+                            AI快速生成演示文稿，可在线预览、编辑调整，一键下载为PPTX格式。
+                        </p>
+                        <div class="mt-6 flex justify-center">
+                            <div class="flex items-center gap-2 px-4 py-2 rounded-lg bg-white/5">
+                                <svg class="w-5 h-5 text-neon-green" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                                </svg>
+                                <span class="text-sm text-muted-200">.pptx</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Features Section -->
+    <section id="features" class="py-24 relative">
+        <div class="bg-glow w-[500px] h-[500px] bg-neon-violet/10 top-1/2 left-0 -translate-y-1/2"></div>
+
+        <div class="max-w-7xl mx-auto px-6 relative z-10">
+            <div class="text-center mb-16">
+                <h2 class="font-display font-bold text-4xl lg:text-5xl mb-4">
+                    强大功能，<span class="gradient-text">专业品质</span>
+                </h2>
+                <p class="text-muted-200 text-lg max-w-2xl mx-auto">
+                    AI驱动的智能引擎，为您提供专业级PPT制作体验
+                </p>
+            </div>
+
+            <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <!-- Feature 1 -->
+                <div class="glass-card rounded-2xl p-6 group cursor-pointer">
+                    <div class="w-12 h-12 rounded-xl bg-neon-cyan/10 flex items-center justify-center mb-4 group-hover:neon-glow-cyan transition-all duration-300">
+                        <svg class="w-6 h-6 text-neon-cyan" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"></path>
+                        </svg>
+                    </div>
+                    <h3 class="font-display font-semibold text-lg mb-2">AI 智能解析</h3>
+                    <p class="text-muted-300 text-sm leading-relaxed">
+                        深度理解文章结构，自动提取核心观点和关键数据，精准把握内容要义。
+                    </p>
+                </div>
+
+                <!-- Feature 2 -->
+                <div class="glass-card rounded-2xl p-6 group cursor-pointer">
+                    <div class="w-12 h-12 rounded-xl bg-neon-violet/10 flex items-center justify-center mb-4 group-hover:neon-glow-violet transition-all duration-300">
+                        <svg class="w-6 h-6 text-neon-violet" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 5a1 1 0 011-1h14a1 1 0 011 1v2a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM4 13a1 1 0 011-1h6a1 1 0 011 1v6a1 1 0 01-1 1H5a1 1 0 01-1-1v-6zM16 13a1 1 0 011-1h2a1 1 0 011 1v6a1 1 0 01-1 1h-2a1 1 0 01-1-1v-6z"></path>
+                        </svg>
+                    </div>
+                    <h3 class="font-display font-semibold text-lg mb-2">智能排版布局</h3>
+                    <p class="text-muted-300 text-sm leading-relaxed">
+                        根据内容类型自动选择最佳布局方案，确保每一页都赏心悦目、层次分明。
+                    </p>
+                </div>
+
+                <!-- Feature 3 -->
+                <div class="glass-card rounded-2xl p-6 group cursor-pointer">
+                    <div class="w-12 h-12 rounded-xl bg-neon-orange/10 flex items-center justify-center mb-4 group-hover:neon-glow-orange transition-all duration-300">
+                        <svg class="w-6 h-6 text-neon-orange" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01"></path>
+                        </svg>
+                    </div>
+                    <h3 class="font-display font-semibold text-lg mb-2">丰富模板库</h3>
+                    <p class="text-muted-300 text-sm leading-relaxed">
+                        商务、科技、教育、创意等多种风格模板，满足不同场景的演示需求。
+                    </p>
+                </div>
+
+                <!-- Feature 4 -->
+                <div class="glass-card rounded-2xl p-6 group cursor-pointer">
+                    <div class="w-12 h-12 rounded-xl bg-neon-green/10 flex items-center justify-center mb-4 group-hover:shadow-[0_0_20px_rgba(0,255,136,0.3)] transition-all duration-300">
+                        <svg class="w-6 h-6 text-neon-green" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
+                        </svg>
+                    </div>
+                    <h3 class="font-display font-semibold text-lg mb-2">在线编辑</h3>
+                    <p class="text-muted-300 text-sm leading-relaxed">
+                        生成后可在线调整文字、替换图片、修改配色，让PPT更符合您的需求。
+                    </p>
+                </div>
+
+                <!-- Feature 5 -->
+                <div class="glass-card rounded-2xl p-6 group cursor-pointer">
+                    <div class="w-12 h-12 rounded-xl bg-neon-blue/10 flex items-center justify-center mb-4 group-hover:shadow-[0_0_20px_rgba(0,128,255,0.3)] transition-all duration-300">
+                        <svg class="w-6 h-6 text-neon-blue" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5h12M9 3v2m1.048 9.5A18.022 18.022 0 016.412 9m6.088 9h7M11 21l5-10 5 10M12.751 5C11.783 10.77 8.07 15.61 3 18.129"></path>
+                        </svg>
+                    </div>
+                    <h3 class="font-display font-semibold text-lg mb-2">多语言支持</h3>
+                    <p class="text-muted-300 text-sm leading-relaxed">
+                        支持中文、英文等多种语言内容的智能处理，轻松制作双语演示文稿。
+                    </p>
+                </div>
+
+                <!-- Feature 6 -->
+                <div class="glass-card rounded-2xl p-6 group cursor-pointer">
+                    <div class="w-12 h-12 rounded-xl bg-neon-pink/10 flex items-center justify-center mb-4 group-hover:shadow-[0_0_20px_rgba(255,20,147,0.3)] transition-all duration-300">
+                        <svg class="w-6 h-6 text-neon-pink" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path>
+                        </svg>
+                    </div>
+                    <h3 class="font-display font-semibold text-lg mb-2">一键导出</h3>
+                    <p class="text-muted-300 text-sm leading-relaxed">
+                        支持导出为PPTX、PDF等格式，完美兼容Office和WPS，随时随地演示。
+                    </p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Templates Section -->
+    <section id="templates" class="py-24 relative overflow-hidden">
+        <div class="bg-glow w-[600px] h-[600px] bg-neon-cyan/10 -right-40 top-0"></div>
+
+        <div class="max-w-7xl mx-auto px-6 relative z-10">
+            <div class="text-center mb-16">
+                <h2 class="font-display font-bold text-4xl lg:text-5xl mb-4">
+                    精选模板，<span class="gradient-text">风格多样</span>
+                </h2>
+                <p class="text-muted-200 text-lg max-w-2xl mx-auto">
+                    专业设计师精心打造，覆盖各行业各场景的演示需求
+                </p>
+            </div>
+
+            <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-6" x-data="{ activeTemplate: null }">
+                <!-- Template 1: Business -->
+                <div class="template-card glass-card rounded-2xl overflow-hidden"
+                     @mouseenter="activeTemplate = 'business'"
+                     @mouseleave="activeTemplate = null">
+                    <div class="aspect-[4/3] bg-gradient-to-br from-blue-900 to-blue-700 p-4 relative">
+                        <div class="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDAiIGhlaWdodD0iNDAiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PGRlZnM+PHBhdHRlcm4gaWQ9ImdyaWQiIHdpZHRoPSI0MCIgaGVpZ2h0PSI0MCIgcGF0dGVyblVuaXRzPSJ1c2VyU3BhY2VPblVzZSI+PHBhdGggZD0iTSAwIDEwIEwgNDAgMTAgTSAxMCAwIEwgMTAgNDAgTSAwIDIwIEwgNDAgMjAgTSAyMCAwIEwgMjAgNDAgTSAwIDMwIEwgNDAgMzAgTSAzMCAwIEwgMzAgNDAiIGZpbGw9Im5vbmUiIHN0cm9rZT0icmdiYSgyNTUsMjU1LDI1NSwwLjAzKSIgc3Ryb2tlLXdpZHRoPSIxIi8+PC9wYXR0ZXJuPjwvZGVmcz48cmVjdCB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIxMDAlIiBmaWxsPSJ1cmwoI2dyaWQpIi8+PC9zdmc+')] opacity-50"></div>
+                        <div class="relative z-10">
+                            <div class="w-full h-3 bg-white/30 rounded mb-2"></div>
+                            <div class="w-2/3 h-2 bg-white/20 rounded mb-4"></div>
+                            <div class="flex gap-2">
+                                <div class="w-1/2 h-16 bg-white/10 rounded"></div>
+                                <div class="w-1/2 h-16 bg-white/10 rounded"></div>
+                            </div>
+                        </div>
+                        <div class="absolute bottom-2 right-2 px-2 py-1 rounded text-[10px] bg-white/20 text-white">
+                            商务
+                        </div>
+                    </div>
+                    <div class="p-4">
+                        <h4 class="font-semibold mb-1">商务专业</h4>
+                        <p class="text-muted-300 text-sm">适合企业汇报、商业计划</p>
+                    </div>
+                </div>
+
+                <!-- Template 2: Tech -->
+                <div class="template-card glass-card rounded-2xl overflow-hidden"
+                     @mouseenter="activeTemplate = 'tech'"
+                     @mouseleave="activeTemplate = null">
+                    <div class="aspect-[4/3] bg-gradient-to-br from-purple-900 to-indigo-800 p-4 relative">
+                        <div class="absolute inset-0 opacity-30">
+                            <div class="absolute top-4 left-4 w-20 h-20 border border-purple-400/30 rounded-full"></div>
+                            <div class="absolute bottom-4 right-4 w-16 h-16 border border-cyan-400/30 rounded-full"></div>
+                        </div>
+                        <div class="relative z-10">
+                            <div class="w-3/4 h-3 bg-gradient-to-r from-cyan-400 to-purple-400 rounded mb-2"></div>
+                            <div class="w-1/2 h-2 bg-white/20 rounded mb-4"></div>
+                            <div class="grid grid-cols-3 gap-1">
+                                <div class="h-12 bg-white/10 rounded"></div>
+                                <div class="h-12 bg-white/10 rounded"></div>
+                                <div class="h-12 bg-white/10 rounded"></div>
+                            </div>
+                        </div>
+                        <div class="absolute bottom-2 right-2 px-2 py-1 rounded text-[10px] bg-white/20 text-white">
+                            科技
+                        </div>
+                    </div>
+                    <div class="p-4">
+                        <h4 class="font-semibold mb-1">科技未来</h4>
+                        <p class="text-muted-300 text-sm">适合产品发布、技术分享</p>
+                    </div>
+                </div>
+
+                <!-- Template 3: Minimal -->
+                <div class="template-card glass-card rounded-2xl overflow-hidden"
+                     @mouseenter="activeTemplate = 'minimal'"
+                     @mouseleave="activeTemplate = null">
+                    <div class="aspect-[4/3] bg-gradient-to-br from-gray-100 to-gray-200 p-4 relative">
+                        <div class="relative z-10">
+                            <div class="w-1/2 h-3 bg-gray-800 rounded mb-2"></div>
+                            <div class="w-1/3 h-2 bg-gray-400 rounded mb-6"></div>
+                            <div class="w-full h-20 bg-white rounded shadow-sm"></div>
+                        </div>
+                        <div class="absolute bottom-2 right-2 px-2 py-1 rounded text-[10px] bg-gray-800 text-white">
+                            简约
+                        </div>
+                    </div>
+                    <div class="p-4">
+                        <h4 class="font-semibold mb-1">极简风格</h4>
+                        <p class="text-muted-300 text-sm">适合学术报告、简洁演示</p>
+                    </div>
+                </div>
+
+                <!-- Template 4: Creative -->
+                <div class="template-card glass-card rounded-2xl overflow-hidden"
+                     @mouseenter="activeTemplate = 'creative'"
+                     @mouseleave="activeTemplate = null">
+                    <div class="aspect-[4/3] bg-gradient-to-br from-orange-500 to-pink-600 p-4 relative overflow-hidden">
+                        <div class="absolute -bottom-4 -right-4 w-24 h-24 bg-yellow-400/30 rounded-full"></div>
+                        <div class="absolute top-2 right-2 w-8 h-8 bg-white/20 rounded-full"></div>
+                        <div class="relative z-10">
+                            <div class="w-2/3 h-4 bg-white rounded mb-2"></div>
+                            <div class="w-1/2 h-2 bg-white/60 rounded mb-4"></div>
+                            <div class="flex gap-2 mt-6">
+                                <div class="w-12 h-12 bg-white/20 rounded-xl"></div>
+                                <div class="flex-1 space-y-1">
+                                    <div class="h-2 bg-white/40 rounded w-full"></div>
+                                    <div class="h-2 bg-white/30 rounded w-3/4"></div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="absolute bottom-2 right-2 px-2 py-1 rounded text-[10px] bg-white/20 text-white">
+                            创意
+                        </div>
+                    </div>
+                    <div class="p-4">
+                        <h4 class="font-semibold mb-1">创意活力</h4>
+                        <p class="text-muted-300 text-sm">适合营销推广、创意展示</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="text-center mt-12">
+                <a href="/templates" class="btn-secondary inline-flex items-center gap-2 cursor-pointer">
+                    浏览全部模板
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8l4 4m0 0l-4 4m4-4H3"></path>
+                    </svg>
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Use Cases Section -->
+    <section id="use-cases" class="py-24 relative">
+        <div class="max-w-7xl mx-auto px-6">
+            <div class="text-center mb-16">
+                <h2 class="font-display font-bold text-4xl lg:text-5xl mb-4">
+                    谁在使用 <span class="gradient-text">LovePPT</span>？
+                </h2>
+                <p class="text-muted-200 text-lg max-w-2xl mx-auto">
+                    无论您是学生、职场人士还是内容创作者，LovePPT都能助您高效完成演示
+                </p>
+            </div>
+
+            <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
+                <!-- Students -->
+                <div class="use-case-card glass-card rounded-2xl p-6" style="--border-color: #00FFFF;">
+                    <div class="w-14 h-14 rounded-xl bg-neon-cyan/10 flex items-center justify-center mb-4">
+                        <svg class="w-7 h-7 text-neon-cyan" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path>
+                        </svg>
+                    </div>
+                    <h3 class="font-display font-semibold text-lg mb-2">学生群体</h3>
+                    <p class="text-muted-300 text-sm mb-4">
+                        论文答辩、课程汇报、小组作业，快速将研究内容转化为专业演示。
+                    </p>
+                    <div class="flex flex-wrap gap-2">
+                        <span class="px-2 py-1 rounded text-xs bg-neon-cyan/10 text-neon-cyan">论文答辩</span>
+                        <span class="px-2 py-1 rounded text-xs bg-neon-cyan/10 text-neon-cyan">课程报告</span>
+                    </div>
+                </div>
+
+                <!-- Professionals -->
+                <div class="use-case-card glass-card rounded-2xl p-6" style="--border-color: #8B5CF6;">
+                    <div class="w-14 h-14 rounded-xl bg-neon-violet/10 flex items-center justify-center mb-4">
+                        <svg class="w-7 h-7 text-neon-violet" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path>
+                        </svg>
+                    </div>
+                    <h3 class="font-display font-semibold text-lg mb-2">职场人士</h3>
+                    <p class="text-muted-300 text-sm mb-4">
+                        会议汇报、项目总结、工作计划，让方案陈述更加清晰有力。
+                    </p>
+                    <div class="flex flex-wrap gap-2">
+                        <span class="px-2 py-1 rounded text-xs bg-neon-violet/10 text-neon-violet">工作汇报</span>
+                        <span class="px-2 py-1 rounded text-xs bg-neon-violet/10 text-neon-violet">项目展示</span>
+                    </div>
+                </div>
+
+                <!-- Creators -->
+                <div class="use-case-card glass-card rounded-2xl p-6" style="--border-color: #FF6B00;">
+                    <div class="w-14 h-14 rounded-xl bg-neon-orange/10 flex items-center justify-center mb-4">
+                        <svg class="w-7 h-7 text-neon-orange" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
+                        </svg>
+                    </div>
+                    <h3 class="font-display font-semibold text-lg mb-2">内容创作者</h3>
+                    <p class="text-muted-300 text-sm mb-4">
+                        知识分享、在线课程、直播素材，将文章快速转化为视觉内容。
+                    </p>
+                    <div class="flex flex-wrap gap-2">
+                        <span class="px-2 py-1 rounded text-xs bg-neon-orange/10 text-neon-orange">知识分享</span>
+                        <span class="px-2 py-1 rounded text-xs bg-neon-orange/10 text-neon-orange">课程制作</span>
+                    </div>
+                </div>
+
+                <!-- Marketing -->
+                <div class="use-case-card glass-card rounded-2xl p-6" style="--border-color: #00FF88;">
+                    <div class="w-14 h-14 rounded-xl bg-neon-green/10 flex items-center justify-center mb-4">
+                        <svg class="w-7 h-7 text-neon-green" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 3.055A9.001 9.001 0 1020.945 13H11V3.055z"></path>
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.488 9H15V3.512A9.025 9.025 0 0120.488 9z"></path>
+                        </svg>
+                    </div>
+                    <h3 class="font-display font-semibold text-lg mb-2">市场营销</h3>
+                    <p class="text-muted-300 text-sm mb-4">
+                        产品介绍、营销方案、品牌展示，用专业演示打动客户。
+                    </p>
+                    <div class="flex flex-wrap gap-2">
+                        <span class="px-2 py-1 rounded text-xs bg-neon-green/10 text-neon-green">产品演示</span>
+                        <span class="px-2 py-1 rounded text-xs bg-neon-green/10 text-neon-green">方案提报</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- CTA Section -->
+    <section class="py-24 relative overflow-hidden">
+        <!-- Animated Background -->
+        <div class="absolute inset-0 bg-gradient-to-r from-neon-cyan/5 via-neon-violet/5 to-neon-orange/5"></div>
+        <div class="absolute inset-0">
+            <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-gradient-to-r from-neon-cyan/10 via-neon-violet/10 to-neon-orange/10 rounded-full blur-3xl animate-pulse"></div>
+        </div>
+
+        <div class="max-w-4xl mx-auto px-6 text-center relative z-10">
+            <h2 class="font-display font-bold text-4xl lg:text-5xl mb-6">
+                准备好让AI为您<br>
+                <span class="gradient-text-orange">制作专业PPT</span>了吗？
+            </h2>
+            <p class="text-xl text-muted-200 mb-10 max-w-2xl mx-auto">
+                加入50,000+用户的行列，体验AI驱动的演示文稿制作革命
+            </p>
+
+            <div class="flex flex-wrap justify-center gap-4 mb-12">
+                <a href="/app" class="btn-primary text-lg px-10 py-4">
+                    <span class="flex items-center gap-2">
+                        免费开始使用
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6"></path>
+                        </svg>
+                    </span>
+                </a>
+                <button class="btn-secondary text-lg px-10 py-4">
+                    联系我们
+                </button>
+            </div>
+
+            <!-- Trust Badges -->
+            <div class="flex flex-wrap justify-center items-center gap-8 text-muted-300">
+                <div class="flex items-center gap-2">
+                    <svg class="w-5 h-5 text-neon-green" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path>
+                    </svg>
+                    <span class="text-sm">数据安全加密</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <svg class="w-5 h-5 text-neon-cyan" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                    </svg>
+                    <span class="text-sm">极速生成</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <svg class="w-5 h-5 text-neon-violet" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z"></path>
+                    </svg>
+                    <span class="text-sm">云端存储</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="py-16 border-t border-white/5">
+        <div class="max-w-7xl mx-auto px-6">
+            <div class="grid md:grid-cols-4 gap-12 mb-12">
+                <!-- Brand -->
+                <div class="md:col-span-1">
+                    <a href="/" class="flex items-center gap-3 mb-4 cursor-pointer">
+                        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-neon-cyan to-neon-violet flex items-center justify-center">
+                            <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path>
+                            </svg>
+                        </div>
+                        <span class="font-display font-bold text-xl">LovePPT</span>
+                    </a>
+                    <p class="text-muted-300 text-sm mb-4">
+                        AI驱动的智能演示文稿生成工具，让PPT制作变得简单高效。
+                    </p>
+                    <div class="flex gap-4">
+                        <a href="#" class="w-10 h-10 rounded-lg glass-card flex items-center justify-center text-muted-300 hover:text-white transition-colors cursor-pointer">
+                            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+                                <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
+                            </svg>
+                        </a>
+                        <a href="#" class="w-10 h-10 rounded-lg glass-card flex items-center justify-center text-muted-300 hover:text-white transition-colors cursor-pointer">
+                            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+                                <path d="M20.317 4.37a19.791 19.791 0 00-4.885-1.515.074.074 0 00-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 00-5.487 0 12.64 12.64 0 00-.617-1.25.077.077 0 00-.079-.037A19.736 19.736 0 003.677 4.37a.07.07 0 00-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 00.031.057 19.9 19.9 0 005.993 3.03.078.078 0 00.084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 00-.041-.106 13.107 13.107 0 01-1.872-.892.077.077 0 01-.008-.128 10.2 10.2 0 00.372-.292.074.074 0 01.077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 01.078.01c.12.098.246.198.373.292a.077.077 0 01-.006.127 12.299 12.299 0 01-1.873.892.077.077 0 00-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 00.084.028 19.839 19.839 0 006.002-3.03.077.077 0 00.032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 00-.031-.03z"/>
+                            </svg>
+                        </a>
+                        <a href="#" class="w-10 h-10 rounded-lg glass-card flex items-center justify-center text-muted-300 hover:text-white transition-colors cursor-pointer">
+                            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+                                <path fill-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.531 1.032 1.531 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z" clip-rule="evenodd"/>
+                            </svg>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Links -->
+                <div>
+                    <h4 class="font-semibold mb-4">产品</h4>
+                    <ul class="space-y-3 text-sm text-muted-300">
+                        <li><a href="#features" class="hover:text-white transition-colors cursor-pointer">功能特性</a></li>
+                        <li><a href="#templates" class="hover:text-white transition-colors cursor-pointer">模板库</a></li>
+                        <li><a href="#" class="hover:text-white transition-colors cursor-pointer">更新日志</a></li>
+                    </ul>
+                </div>
+
+                <div>
+                    <h4 class="font-semibold mb-4">资源</h4>
+                    <ul class="space-y-3 text-sm text-muted-300">
+                        <li><a href="#" class="hover:text-white transition-colors cursor-pointer">帮助中心</a></li>
+                        <li><a href="#" class="hover:text-white transition-colors cursor-pointer">使用教程</a></li>
+                        <li><a href="#" class="hover:text-white transition-colors cursor-pointer">API文档</a></li>
+                        <li><a href="#" class="hover:text-white transition-colors cursor-pointer">博客</a></li>
+                    </ul>
+                </div>
+
+                <div>
+                    <h4 class="font-semibold mb-4">公司</h4>
+                    <ul class="space-y-3 text-sm text-muted-300">
+                        <li><a href="#" class="hover:text-white transition-colors cursor-pointer">关于我们</a></li>
+                        <li><a href="#" class="hover:text-white transition-colors cursor-pointer">联系我们</a></li>
+                        <li><a href="#" class="hover:text-white transition-colors cursor-pointer">隐私政策</a></li>
+                        <li><a href="#" class="hover:text-white transition-colors cursor-pointer">服务条款</a></li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Copyright -->
+            <div class="pt-8 border-t border-white/5 flex flex-col md:flex-row justify-between items-center gap-4">
+                <p class="text-muted-300 text-sm">
+                    &copy; 2026 LovePPT. All rights reserved.
+                </p>
+                <div class="flex items-center gap-2 text-muted-300 text-sm">
+                    <span>Made with</span>
+                    <svg class="w-4 h-4 text-red-500" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+                    </svg>
+                    <span>in China</span>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+</body>
+</html>

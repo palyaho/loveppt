@@ -1,0 +1,35 @@
+[Unit]
+Description=LovePPT - AI PPT Generator
+After=network.target
+
+[Service]
+Type=exec
+User=www-data
+Group=www-data
+WorkingDirectory=/var/www/loveppt
+Environment="PATH=/var/www/loveppt/venv/bin"
+EnvironmentFile=/var/www/loveppt/.env
+ExecStart=/var/www/loveppt/venv/bin/gunicorn app.main:app \
+    --workers 2 \
+    --worker-class uvicorn.workers.UvicornWorker \
+    --bind 127.0.0.1:8000 \
+    --timeout 300 \
+    --keep-alive 5 \
+    --access-logfile /var/www/loveppt/logs/access.log \
+    --error-logfile /var/www/loveppt/logs/error.log \
+    --capture-output \
+    --log-level info
+ExecReload=/bin/kill -s HUP $MAINPID
+Restart=always
+RestartSec=5
+StandardOutput=append:/var/www/loveppt/logs/stdout.log
+StandardError=append:/var/www/loveppt/logs/stderr.log
+
+# 安全设置
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ReadWritePaths=/var/www/loveppt/output /var/www/loveppt/logs /var/www/loveppt/data
+
+[Install]
+WantedBy=multi-user.target
